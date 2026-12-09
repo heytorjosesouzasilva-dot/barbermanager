@@ -17,13 +17,11 @@ import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.ContentCut
 import androidx.compose.material.icons.filled.Groups
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -35,7 +33,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -52,8 +49,7 @@ private val modulos = listOf(
     Modulo("Clientes", "Cadastro e fidelidade", Icons.Filled.Groups, Routes.CLIENTES),
     Modulo("Serviços", "Preços e durações", Icons.Filled.ContentCut, Routes.SERVICOS),
     Modulo("Funcionários", "Barbeiros e comissões", Icons.Filled.Badge, Routes.FUNCIONARIOS),
-    Modulo("Financeiro", "Pagamentos e despesas", Icons.Filled.AttachMoney, Routes.FINANCEIRO),
-    Modulo("Configurações", "Endereço da API", Icons.Filled.Settings, Routes.CONFIG)
+    Modulo("Financeiro", "Pagamentos e despesas", Icons.Filled.AttachMoney, Routes.FINANCEIRO)
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -66,15 +62,9 @@ fun HomeScreen(onOpen: (String) -> Unit, vm: HomeViewModel = viewModel()) {
         topBar = {
             TopAppBar(
                 title = { Text("💈 BarberManager") },
-                actions = {
-                    IconButton(onClick = { onOpen(Routes.CONFIG) }) {
-                        Icon(Icons.Filled.Settings, contentDescription = "Configurações")
-                    }
-                },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = NavSlate,
-                    titleContentColor = Amber,
-                    actionIconContentColor = Color.White
+                    titleContentColor = Amber
                 )
             )
         }

@@ -2,7 +2,7 @@ package com.barbermanager.app.ui.common
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.barbermanager.app.data.model.ApiMessage
+import com.barbermanager.app.data.model.Resposta
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -34,7 +34,7 @@ abstract class BaseViewModel : ViewModel() {
     /** Recarrega os dados da tela depois de uma alteração bem-sucedida. */
     protected abstract fun refresh()
 
-    protected fun mutate(block: suspend () -> Result<ApiMessage>) {
+    protected fun mutate(block: suspend () -> Result<Resposta>) {
         viewModelScope.launch {
             _saving.value = true
             val r = block()

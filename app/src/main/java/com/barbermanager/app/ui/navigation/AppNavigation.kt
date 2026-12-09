@@ -6,7 +6,6 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.barbermanager.app.ui.agendamentos.AgendamentosScreen
 import com.barbermanager.app.ui.clientes.ClientesScreen
-import com.barbermanager.app.ui.config.ConfigScreen
 import com.barbermanager.app.ui.financeiro.FinanceiroScreen
 import com.barbermanager.app.ui.funcionarios.FuncionariosScreen
 import com.barbermanager.app.ui.home.HomeScreen
@@ -19,7 +18,6 @@ object Routes {
     const val FUNCIONARIOS = "funcionarios"
     const val AGENDAMENTOS = "agendamentos"
     const val FINANCEIRO = "financeiro"
-    const val CONFIG = "config"
 }
 
 @Composable
@@ -34,6 +32,5 @@ fun AppNavigation() {
         composable(Routes.FUNCIONARIOS) { FuncionariosScreen(onBack = voltar) }
         composable(Routes.AGENDAMENTOS) { AgendamentosScreen(onBack = voltar) }
         composable(Routes.FINANCEIRO) { FinanceiroScreen(onBack = voltar) }
-        composable(Routes.CONFIG) { ConfigScreen(onBack = voltar) }
     }
 }
