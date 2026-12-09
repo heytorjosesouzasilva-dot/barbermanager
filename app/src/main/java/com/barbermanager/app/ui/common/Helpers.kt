@@ -6,7 +6,6 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.util.Patterns
 import android.widget.Toast
 import java.text.NumberFormat
 import java.time.LocalDate
@@ -39,18 +38,10 @@ fun LocalDateTime.api(): String = format(FMT_DATA_HORA_API)
 
 /* ------------------------------------------------------------- validação */
 object Validators {
-    fun emailValido(email: String) = Patterns.EMAIL_ADDRESS.matcher(email).matches()
+    fun emailValido(email: String) = com.barbermanager.app.data.backend.emailValido(email)
 
-    /** Mesmo algoritmo do cpf_valido() do PHP. Recebe só dígitos. */
-    fun cpfValido(cpf: String): Boolean {
-        if (!Regex("^\\d{11}$").matches(cpf) || cpf.all { it == cpf[0] }) return false
-        for (t in 9..10) {
-            var soma = 0
-            for (i in 0 until t) soma += (cpf[i] - '0') * ((t + 1) - i)
-            if ((cpf[t] - '0') != ((10 * soma) % 11) % 10) return false
-        }
-        return true
-    }
+    /** Mesmo algoritmo do cpf_valido() do PHP (fica em data/backend/Lib.kt). Recebe só dígitos. */
+    fun cpfValido(cpf: String) = com.barbermanager.app.data.backend.cpfValido(cpf)
 
     /** Aceita "35,50" ou "35.50". Devolve null se não for número. */
     fun dinheiro(txt: String): Double? = txt.trim().replace(',', '.').toDoubleOrNull()

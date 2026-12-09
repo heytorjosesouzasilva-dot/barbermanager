@@ -12,7 +12,3 @@
 *.apk
 *.aab
 
-# API PHP: credenciais NUNCA vão para o GitHub
-backend/config.local.php
-backend/ca.pem
-backend/*.pem

@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
-/** Dados que alimentam os campos do formulário (clientes, barbeiros e serviços vindos da API). */
+/** Dados que alimentam os campos do formulário (clientes, barbeiros e serviços vindos do banco). */
 data class Lookups(
     val loading: Boolean = true,
     val clientes: List<Cliente> = emptyList(),
