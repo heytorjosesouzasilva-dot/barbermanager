@@ -1,0 +1,4 @@
+# Para hospedagem Apache: manda tudo para o index.php
+RewriteEngine On
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^ index.php [QSA,L]

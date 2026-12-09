@@ -1,0 +1,13 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- poste de barbeiro estilizado -->
+    <path android:fillColor="#FFF59E0B" android:pathData="M42,26h24a4,4 0 0 1 4,4v4H38v-4a4,4 0 0 1 4,-4z" />
+    <path android:fillColor="#FFF59E0B" android:pathData="M42,82h24a4,4 0 0 0 4,-4v-4H38v4a4,4 0 0 0 4,4z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M40,36h28v36H40z" />
+    <path android:fillColor="#FFC62828" android:pathData="M40,40l28,-4v8l-28,4z" />
+    <path android:fillColor="#FF1565C0" android:pathData="M40,52l28,-4v8l-28,4z" />
+    <path android:fillColor="#FFC62828" android:pathData="M40,64l28,-4v8l-28,4z" />
+</vector>
