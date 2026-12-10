@@ -22,9 +22,11 @@ object Repository {
         } catch (e: SQLException) {
             Log.e("BarberManager", "SQL [${e.sqlState}]: ${e.message}", e)
             Result.failure(ErroApp(mensagemDeErro(e)))
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
+            // qualquer outro problema (inclusive falha do driver) vira mensagem na tela em vez de fechar o app
             Log.e("BarberManager", "ERRO", e)
-            Result.failure(ErroApp("Erro inesperado: ${e.javaClass.simpleName}: ${e.message ?: "sem detalhes"}"))
+            val causa = e.cause?.let { "\nCausa: ${it.javaClass.simpleName}: ${it.message}" } ?: ""
+            Result.failure(ErroApp("Erro inesperado: ${e.javaClass.name}: ${e.message ?: "sem detalhes"}$causa"))
         }
     }
 
