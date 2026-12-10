@@ -24,36 +24,37 @@ fun clienteDados(b: ClienteInput): ClienteInput {
     val cpf = (b.cpf ?: "").filter { it.isDigit() }
     val nasc = b.dataNascimento?.trim() ?: ""
 
-    if (nome == "" || nome.length > 100) fail("Informe o nome (até 100 caracteres).")
+    if (nome == "" || nome.length > 150) fail("Informe o nome (até 150 caracteres).")
     if (tel == "" || tel.length > 20) fail("Informe o telefone (até 20 caracteres).")
-    if (email != "" && (email.length > 120 || !emailValido(email))) fail("E-mail inválido.")
-    if (cpf != "" && !cpfValido(cpf)) fail("CPF inválido.")
+    if (email != "" && (email.length > 100 || !emailValido(email))) fail("E-mail inválido.")
+    if (cpf == "") fail("Informe o CPF.")
+    if (!cpfValido(cpf)) fail("CPF inválido.")
     if (nasc != "") {
         dataValida(nasc, "Data de nascimento inválida.")
         if (nasc > hoje()) fail("Data de nascimento inválida.")
     }
-    // campos opcionais vazios viram NULL (a UNIQUE não aceita dois vazios)
-    return ClienteInput(nome, tel, email.ifEmpty { null }, cpf.ifEmpty { null }, nasc.ifEmpty { null })
+    // e-mail e data vazios viram NULL (a UNIQUE do e-mail não aceita dois vazios)
+    return ClienteInput(nome, tel, email.ifEmpty { null }, cpf, nasc.ifEmpty { null })
 }
 
 fun clientesGet(busca: String?): List<Cliente> {
-    var sql = """SELECT p.id_pessoa AS id, p.nome, p.telefone, p.email, c.cpf, c.data_nascimento,
+    var sql = """SELECT c.id_cliente AS id, p.nome, p.telefone, p.email, c.cpf, c.data_nascimento,
                         COALESCE(f.gasto, 0) AS gasto, COALESCE(f.visitas, 0) AS visitas
-                 FROM pessoa p
-                 INNER JOIN cliente c ON c.id = p.id_pessoa
+                 FROM cliente c
+                 INNER JOIN pessoa p ON p.id_pessoa = c.fk_pessoa_id_pessoa
                  LEFT JOIN (
-                     SELECT a.id_cliente, SUM(pg.valor_pago) AS gasto, COUNT(*) AS visitas
+                     SELECT a.fk_cliente_id_cliente AS id_cliente, SUM(pg.valor_pago) AS gasto, COUNT(*) AS visitas
                      FROM agendamento a
-                     INNER JOIN pagamento pg ON pg.id_agendamento = a.id_agendamento
+                     INNER JOIN pagamento pg ON pg.fk_agendamento_id_agendamento = a.id_agendamento
                      WHERE a.status <> 'cancelado'
-                     GROUP BY a.id_cliente
-                 ) f ON f.id_cliente = c.id """
+                     GROUP BY a.fk_cliente_id_cliente
+                 ) f ON f.id_cliente = c.id_cliente """
     var params = listOf<Any?>()
     val b = busca?.trim() ?: ""
     if (b != "") {
-        sql += "WHERE p.nome ILIKE ? OR p.telefone ILIKE ? OR p.email ILIKE ? "
+        sql += "WHERE p.nome ILIKE ? OR p.telefone ILIKE ? OR p.email ILIKE ? OR c.cpf ILIKE ? "
         val like = "%$b%"
-        params = listOf(like, like, like)
+        params = listOf(like, like, like, like)
     }
     sql += "ORDER BY p.nome"
 
@@ -74,32 +75,39 @@ fun clientesGet(busca: String?): List<Cliente> {
     }
 }
 
+/** id_pessoa ligado ao cliente (ou null se o cliente não existe). */
+fun pessoaDoCliente(idCliente: Int): Int? =
+    linha("SELECT fk_pessoa_id_pessoa FROM cliente WHERE id_cliente = ?", listOf(idCliente))?.int("fk_pessoa_id_pessoa")
+
 fun clientesPost(b: ClienteInput) = run {
     val (nome, tel, email, cpf, nasc) = clienteDados(b)
     val novo = transacao {
         escrever("INSERT INTO pessoa (nome, telefone, email) VALUES (?, ?, ?)", listOf(nome, tel, email))
-        val novo = ultimoId()
-        escrever("INSERT INTO cliente (id, cpf, data_nascimento) VALUES (?, ?, ?)", listOf(novo, cpf, nasc))
-        novo
+        val idPessoa = ultimoId()
+        escrever("INSERT INTO cliente (cpf, data_nascimento, fk_pessoa_id_pessoa) VALUES (?, ?, ?)", listOf(cpf, nasc, idPessoa))
+        ultimoId()
     }
     ok("Cliente cadastrado com sucesso!", novo)
 }
 
 fun clientesPut(id: Int, b: ClienteInput) = run {
-    if (linha("SELECT id FROM cliente WHERE id = ?", listOf(id)) == null) fail("Cliente não encontrado.")
+    val idPessoa = pessoaDoCliente(id) ?: fail("Cliente não encontrado.")
     val (nome, tel, email, cpf, nasc) = clienteDados(b)
     transacao {
-        escrever("UPDATE pessoa SET nome = ?, telefone = ?, email = ? WHERE id_pessoa = ?", listOf(nome, tel, email, id))
-        escrever("UPDATE cliente SET cpf = ?, data_nascimento = ? WHERE id = ?", listOf(cpf, nasc, id))
+        escrever("UPDATE pessoa SET nome = ?, telefone = ?, email = ? WHERE id_pessoa = ?", listOf(nome, tel, email, idPessoa))
+        escrever("UPDATE cliente SET cpf = ?, data_nascimento = ? WHERE id_cliente = ?", listOf(cpf, nasc, id))
     }
     ok("Cliente atualizado com sucesso!", id)
 }
 
 fun clientesDelete(id: Int) = run {
+    val idPessoa = pessoaDoCliente(id) ?: fail("Cliente não encontrado.")
     try {
         transacao {
-            escrever("DELETE FROM cliente WHERE id = ?", listOf(id))
-            escrever("DELETE FROM pessoa WHERE id_pessoa = ? AND NOT EXISTS (SELECT 1 FROM barbeiro WHERE id = ?)", listOf(id, id))
+            escrever("DELETE FROM cliente WHERE id_cliente = ?", listOf(id))
+            // a pessoa só é apagada se ela não for também um barbeiro
+            escrever("DELETE FROM pessoa WHERE id_pessoa = ? AND NOT EXISTS (SELECT 1 FROM barbeiro WHERE fk_pessoa_id_pessoa = ?)",
+                     listOf(idPessoa, idPessoa))
         }
     } catch (e: SQLException) {
         if (e.sqlState != "23503") throw e // registro em uso (chave estrangeira)

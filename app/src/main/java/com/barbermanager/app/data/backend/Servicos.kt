@@ -15,7 +15,9 @@ fun servicoDados(b: ServicoInput): ServicoInput {
 }
 
 fun servicosGet(): List<Servico> =
-    linhas("SELECT id_servico, nome, preco_base, duracao_minutos, ativo FROM servico ORDER BY nome").map { s ->
+    linhas("""SELECT id_servico, nome, preco_base, COALESCE(duracao_minutos, 0) AS duracao_minutos,
+                     COALESCE(CAST(ativo AS INT), 1) AS ativo
+              FROM servico ORDER BY nome""").map { s ->
         Servico(
             id = s.int("id_servico"),
             nome = s.texto("nome"),
@@ -46,7 +48,7 @@ fun servicosDelete(id: Int) = run {
         escrever("DELETE FROM servico WHERE id_servico = ?", listOf(id))
     } catch (e: SQLException) {
         if (e.sqlState != "23503") throw e // registro em uso (chave estrangeira)
-        fail("Não é possível excluir este serviço (está em uso em agendamentos).")
+        fail("Não é possível excluir este serviço (está em uso em agendamentos ou despesas).")
     }
     ok("Serviço excluído com sucesso!")
 }

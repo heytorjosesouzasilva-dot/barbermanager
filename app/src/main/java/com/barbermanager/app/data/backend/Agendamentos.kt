@@ -17,15 +17,15 @@ val STATUS_VALIDOS = listOf("agendado", "confirmado", "concluido", "cancelado", 
 fun conflito(barbeiro: Int, inicio: String, fim: String, ignorarId: Int): Linha? = linha(
     """SELECT a.id_agendamento, a.data_hora
        FROM agendamento a
-       INNER JOIN agendamento_servico ags ON ags.id_agendamento = a.id_agendamento
-       INNER JOIN servico s ON s.id_servico = ags.id_servico
-       WHERE a.id_barbeiro = ?
+       INNER JOIN utiliza_ u ON u.fk_agendamento_id_agendamento = a.id_agendamento
+       INNER JOIN servico s ON s.id_servico = u.fk_servico_id_servico
+       WHERE a.fk_barbeiro_id_barbeiro = ?
          AND a.id_agendamento <> ?
          AND a.status NOT IN ('cancelado', 'faltou')
          AND a.data_hora >= CAST(? AS TIMESTAMP) - INTERVAL '1 day'
          AND a.data_hora <  ?
        GROUP BY a.id_agendamento, a.data_hora
-       HAVING a.data_hora + SUM(s.duracao_minutos) * INTERVAL '1 minute' > ?
+       HAVING a.data_hora + SUM(COALESCE(s.duracao_minutos, 0)) * INTERVAL '1 minute' > ?
        LIMIT 1""",
     listOf(barbeiro, ignorarId, inicio, fim, inicio)
 )
@@ -45,12 +45,15 @@ fun agendamentosGet(data: String?, status: String?): List<Agendamento> {
     }
 
     val ags = linhas(
-        """SELECT a.id_agendamento AS id, a.data_hora, a.status, a.id_cliente, a.id_barbeiro,
+        """SELECT a.id_agendamento AS id, a.data_hora, a.status,
+                  a.fk_cliente_id_cliente AS id_cliente, a.fk_barbeiro_id_barbeiro AS id_barbeiro,
                   pc.nome AS cliente, pb.nome AS barbeiro, pg.id_pagamento
            FROM agendamento a
-           INNER JOIN pessoa pc ON pc.id_pessoa = a.id_cliente
-           INNER JOIN pessoa pb ON pb.id_pessoa = a.id_barbeiro
-           LEFT JOIN pagamento pg ON pg.id_agendamento = a.id_agendamento
+           INNER JOIN cliente c ON c.id_cliente = a.fk_cliente_id_cliente
+           INNER JOIN pessoa pc ON pc.id_pessoa = c.fk_pessoa_id_pessoa
+           INNER JOIN barbeiro b ON b.id_barbeiro = a.fk_barbeiro_id_barbeiro
+           INNER JOIN pessoa pb ON pb.id_pessoa = b.fk_pessoa_id_pessoa
+           LEFT JOIN pagamento pg ON pg.fk_agendamento_id_agendamento = a.id_agendamento
            WHERE $where
            ORDER BY a.data_hora DESC
            LIMIT 300""",
@@ -62,10 +65,11 @@ fun agendamentosGet(data: String?, status: String?): List<Agendamento> {
     if (ags.isNotEmpty()) {
         val ids = ags.map { it.int("id") }
         for (s in linhas(
-            """SELECT ags.id_agendamento, s.id_servico, s.nome, s.preco_base, s.duracao_minutos
-               FROM agendamento_servico ags
-               INNER JOIN servico s ON s.id_servico = ags.id_servico
-               WHERE ags.id_agendamento IN (${marcas(ids.size)})
+            """SELECT u.fk_agendamento_id_agendamento AS id_agendamento, s.id_servico, s.nome, s.preco_base,
+                      COALESCE(s.duracao_minutos, 0) AS duracao_minutos
+               FROM utiliza_ u
+               INNER JOIN servico s ON s.id_servico = u.fk_servico_id_servico
+               WHERE u.fk_agendamento_id_agendamento IN (${marcas(ids.size)})
                ORDER BY s.nome""", ids)) {
             porAg.getOrPut(s.int("id_agendamento")) { mutableListOf() }.add(
                 ServicoItem(
@@ -107,6 +111,10 @@ fun agendamentoDados(b: AgendamentoInput, ignorarId: Int): AgendamentoInput {
 
     val inicio = dataHoraValida(b.dataHora)
 
+    // os ids precisam existir (cliente, barbeiro e serviços), como as chaves estrangeiras garantiriam
+    if (linha("SELECT 1 AS ok FROM cliente WHERE id_cliente = ?", listOf(b.idCliente)) == null) fail("Cliente inválido.")
+    if (linha("SELECT 1 AS ok FROM barbeiro WHERE id_barbeiro = ?", listOf(b.idBarbeiro)) == null) fail("Barbeiro inválido.")
+
     val info = linha("""SELECT COUNT(*) AS qtd, COALESCE(SUM(duracao_minutos), 0) AS dur
                         FROM servico WHERE id_servico IN (${marcas(servicos.size)})""", servicos)!!
     if (info.int("qtd") != servicos.size) fail("Algum serviço selecionado não existe.")
@@ -127,17 +135,18 @@ fun agendamentoItens(idAg: Int, servicos: List<Int>) {
     val valores = List(servicos.size) { "(?, ?)" }.joinToString(", ")
     val params = mutableListOf<Any?>()
     for (s in servicos) { params.add(idAg); params.add(s) }
-    escrever("INSERT INTO agendamento_servico (id_agendamento, id_servico) VALUES $valores", params)
+    escrever("INSERT INTO utiliza_ (fk_agendamento_id_agendamento, fk_servico_id_servico) VALUES $valores", params)
 }
 
 fun agendamentosPendentesGet(): List<AgendamentoPendente> =
     linhas(
         """SELECT a.id_agendamento, a.data_hora, pc.nome AS cliente, COALESCE(SUM(s.preco_base), 0) AS total
            FROM agendamento a
-           INNER JOIN pessoa pc ON pc.id_pessoa = a.id_cliente
-           LEFT JOIN agendamento_servico ags ON ags.id_agendamento = a.id_agendamento
-           LEFT JOIN servico s ON s.id_servico = ags.id_servico
-           LEFT JOIN pagamento pg ON pg.id_agendamento = a.id_agendamento
+           INNER JOIN cliente c ON c.id_cliente = a.fk_cliente_id_cliente
+           INNER JOIN pessoa pc ON pc.id_pessoa = c.fk_pessoa_id_pessoa
+           LEFT JOIN utiliza_ u ON u.fk_agendamento_id_agendamento = a.id_agendamento
+           LEFT JOIN servico s ON s.id_servico = u.fk_servico_id_servico
+           LEFT JOIN pagamento pg ON pg.fk_agendamento_id_agendamento = a.id_agendamento
            WHERE pg.id_pagamento IS NULL AND a.status NOT IN ('cancelado', 'faltou')
            GROUP BY a.id_agendamento, a.data_hora, pc.nome
            ORDER BY a.data_hora DESC
@@ -153,7 +162,7 @@ fun agendamentosPendentesGet(): List<AgendamentoPendente> =
 fun agendamentosPost(b: AgendamentoInput) = run {
     val (cli, bar, inicio, status, servicos) = agendamentoDados(b, 0)
     val novo = transacao {
-        escrever("INSERT INTO agendamento (data_hora, status, id_cliente, id_barbeiro) VALUES (?, ?, ?, ?)",
+        escrever("INSERT INTO agendamento (data_hora, status, fk_cliente_id_cliente, fk_barbeiro_id_barbeiro) VALUES (?, ?, ?, ?)",
                  listOf(inicio, status, cli, bar))
         val novo = ultimoId()
         agendamentoItens(novo, servicos)
@@ -166,9 +175,9 @@ fun agendamentosPut(id: Int, b: AgendamentoInput) = run {
     if (linha("SELECT id_agendamento FROM agendamento WHERE id_agendamento = ?", listOf(id)) == null) fail("Agendamento não encontrado.")
     val (cli, bar, inicio, status, servicos) = agendamentoDados(b, id)
     transacao {
-        escrever("UPDATE agendamento SET data_hora = ?, status = ?, id_cliente = ?, id_barbeiro = ? WHERE id_agendamento = ?",
+        escrever("UPDATE agendamento SET data_hora = ?, status = ?, fk_cliente_id_cliente = ?, fk_barbeiro_id_barbeiro = ? WHERE id_agendamento = ?",
                  listOf(inicio, status, cli, bar, id))
-        escrever("DELETE FROM agendamento_servico WHERE id_agendamento = ?", listOf(id))
+        escrever("DELETE FROM utiliza_ WHERE fk_agendamento_id_agendamento = ?", listOf(id))
         agendamentoItens(id, servicos)
     }
     ok("Agendamento atualizado com sucesso!", id)
@@ -176,7 +185,11 @@ fun agendamentosPut(id: Int, b: AgendamentoInput) = run {
 
 fun agendamentosDelete(id: Int) = run {
     try {
-        escrever("DELETE FROM agendamento WHERE id_agendamento = ?", listOf(id)) // CASCADE limpa agendamento_servico
+        transacao {
+            // a utiliza_ não tem ON DELETE CASCADE: apaga os serviços do agendamento antes
+            escrever("DELETE FROM utiliza_ WHERE fk_agendamento_id_agendamento = ?", listOf(id))
+            escrever("DELETE FROM agendamento WHERE id_agendamento = ?", listOf(id))
+        }
     } catch (e: SQLException) {
         if (e.sqlState != "23503") throw e // registro em uso (chave estrangeira)
         fail("Este agendamento possui pagamento registrado. Exclua o pagamento antes ou mude o status para Cancelado.")

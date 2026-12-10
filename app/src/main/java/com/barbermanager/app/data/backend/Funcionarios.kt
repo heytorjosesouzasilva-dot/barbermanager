@@ -13,17 +13,19 @@ fun funcionarioDados(b: FuncionarioInput): FuncionarioInput {
     val espec = b.especialidade.trim()
     val com = b.percentualComissao
 
-    if (nome == "" || nome.length > 100) fail("Informe o nome (até 100 caracteres).")
+    if (nome == "" || nome.length > 150) fail("Informe o nome (até 150 caracteres).")
     if (tel == "" || tel.length > 20) fail("Informe o telefone (até 20 caracteres).")
-    if (email != "" && (email.length > 120 || !emailValido(email))) fail("E-mail inválido.")
+    if (email != "" && (email.length > 100 || !emailValido(email))) fail("E-mail inválido.")
     if (espec.length > 100) fail("Especialidade muito longa (até 100 caracteres).")
     if (com < 0 || com > 100) fail("A comissão deve ficar entre 0 e 100%.")
     return FuncionarioInput(nome, tel, email.ifEmpty { null }, espec, com)
 }
 
 fun funcionariosGet(): List<Funcionario> =
-    linhas("""SELECT p.id_pessoa AS id, p.nome, p.telefone, p.email, b.percentual_comissao, b.especialidade
-              FROM pessoa p INNER JOIN barbeiro b ON b.id = p.id_pessoa ORDER BY p.nome""").map { f ->
+    linhas("""SELECT b.id_barbeiro AS id, p.nome, p.telefone, p.email,
+                     COALESCE(b.percentual_comissao, 0) AS percentual_comissao, b.especialidade
+              FROM barbeiro b INNER JOIN pessoa p ON p.id_pessoa = b.fk_pessoa_id_pessoa
+              ORDER BY p.nome""").map { f ->
         Funcionario(
             id = f.int("id"),
             nome = f.texto("nome"),
@@ -34,32 +36,40 @@ fun funcionariosGet(): List<Funcionario> =
         )
     }
 
+/** id_pessoa ligado ao barbeiro (ou null se o barbeiro não existe). */
+fun pessoaDoBarbeiro(idBarbeiro: Int): Int? =
+    linha("SELECT fk_pessoa_id_pessoa FROM barbeiro WHERE id_barbeiro = ?", listOf(idBarbeiro))?.int("fk_pessoa_id_pessoa")
+
 fun funcionariosPost(b: FuncionarioInput) = run {
     val (nome, tel, email, espec, com) = funcionarioDados(b)
     val novo = transacao {
         escrever("INSERT INTO pessoa (nome, telefone, email) VALUES (?, ?, ?)", listOf(nome, tel, email))
-        val novo = ultimoId()
-        escrever("INSERT INTO barbeiro (id, percentual_comissao, especialidade) VALUES (?, ?, ?)", listOf(novo, com, espec))
-        novo
+        val idPessoa = ultimoId()
+        escrever("INSERT INTO barbeiro (especialidade, percentual_comissao, fk_pessoa_id_pessoa) VALUES (?, ?, ?)",
+                 listOf(espec, com, idPessoa))
+        ultimoId()
     }
     ok("Funcionário cadastrado com sucesso!", novo)
 }
 
 fun funcionariosPut(id: Int, b: FuncionarioInput) = run {
-    if (linha("SELECT id FROM barbeiro WHERE id = ?", listOf(id)) == null) fail("Funcionário não encontrado.")
+    val idPessoa = pessoaDoBarbeiro(id) ?: fail("Funcionário não encontrado.")
     val (nome, tel, email, espec, com) = funcionarioDados(b)
     transacao {
-        escrever("UPDATE pessoa SET nome = ?, telefone = ?, email = ? WHERE id_pessoa = ?", listOf(nome, tel, email, id))
-        escrever("UPDATE barbeiro SET percentual_comissao = ?, especialidade = ? WHERE id = ?", listOf(com, espec, id))
+        escrever("UPDATE pessoa SET nome = ?, telefone = ?, email = ? WHERE id_pessoa = ?", listOf(nome, tel, email, idPessoa))
+        escrever("UPDATE barbeiro SET percentual_comissao = ?, especialidade = ? WHERE id_barbeiro = ?", listOf(com, espec, id))
     }
     ok("Funcionário atualizado com sucesso!", id)
 }
 
 fun funcionariosDelete(id: Int) = run {
+    val idPessoa = pessoaDoBarbeiro(id) ?: fail("Funcionário não encontrado.")
     try {
         transacao {
-            escrever("DELETE FROM barbeiro WHERE id = ?", listOf(id))
-            escrever("DELETE FROM pessoa WHERE id_pessoa = ? AND NOT EXISTS (SELECT 1 FROM cliente WHERE id = ?)", listOf(id, id))
+            escrever("DELETE FROM barbeiro WHERE id_barbeiro = ?", listOf(id))
+            // a pessoa só é apagada se ela não for também um cliente
+            escrever("DELETE FROM pessoa WHERE id_pessoa = ? AND NOT EXISTS (SELECT 1 FROM cliente WHERE fk_pessoa_id_pessoa = ?)",
+                     listOf(idPessoa, idPessoa))
         }
     } catch (e: SQLException) {
         if (e.sqlState != "23503") throw e // registro em uso (chave estrangeira)
