@@ -35,6 +35,7 @@ Os auxiliares têm os mesmos nomes: `linhas()`, `linha()`, `escrever()`, `ultimo
 
 | Módulo | O que faz |
 |---|---|
+| Login | Usuário e senha definidos no `local.properties` (`app.user` / `app.pass`); botão "Sair" na tela inicial |
 | Início | Painel com contadores (clientes, funcionários, serviços ativos, agendamentos de hoje, faturamento do mês) |
 | Clientes | CRUD, busca em tempo real, validação de CPF/e-mail, programa de fidelidade (pontos e níveis), ligar e WhatsApp |
 | Serviços | CRUD (preço, duração, ativo) |
@@ -54,6 +55,10 @@ Recurso do dispositivo: **discador e WhatsApp** (Intents) a partir do cadastro d
    db.user=avnadmin
    db.pass=SUA_SENHA
    db.name=defaultdb
+
+   # login do app (se não preencher, fica admin / admin123)
+   app.user=admin
+   app.pass=SUA_SENHA_DO_APP
    ```
    Esse arquivo está no `.gitignore` e **não vai para o GitHub** (igual ao `config.local.php`).
 3. Se o banco ainda não tem as tabelas, execute `database/schema.sql` nele uma vez (no Aiven: *Query editor*, ou pelo DBeaver/psql).
@@ -79,6 +84,7 @@ app/src/main/java/com/barbermanager/app/
   data/model/        modelos (dados de cada tela)
   data/repository/   Repository: chama o backend em segundo plano e converte erros em mensagens (papel do index.php)
   ui/common/         componentes reutilizáveis, ViewModel base, validadores, formatadores
+  ui/login/          tela de login e sessão
   ui/{home,clientes,servicos,funcionarios,agendamentos,financeiro}/   Screen + ViewModel
   ui/navigation/     NavHost e rotas
 database/schema.sql  esquema do PostgreSQL (criar as tabelas)

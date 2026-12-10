@@ -23,6 +23,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.outlined.Inbox
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -58,6 +59,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -110,7 +112,17 @@ fun LoadingBox(modifier: Modifier = Modifier) {
 
 @Composable
 fun EmptyState(text: String, modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
+    Column(
+        modifier.fillMaxSize().padding(32.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Icon(
+            Icons.Outlined.Inbox,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.outline,
+            modifier = Modifier.size(56.dp).padding(bottom = 12.dp)
+        )
         Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
     }
 }
@@ -384,5 +396,18 @@ fun Tag(text: String, color: Color, modifier: Modifier = Modifier) {
             style = MaterialTheme.typography.labelMedium,
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
         )
+    }
+}
+
+/** Círculo com as iniciais do nome (usado nas listas de clientes e funcionários). */
+@Composable
+fun Avatar(nome: String, cor: Color = MaterialTheme.colorScheme.primary, modifier: Modifier = Modifier) {
+    val iniciais = nome.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
+        .let { partes -> if (partes.size >= 2) "${partes.first()[0]}${partes.last()[0]}" else partes.firstOrNull()?.take(2) ?: "?" }
+        .uppercase()
+    Surface(shape = RoundedCornerShape(50), color = cor.copy(alpha = 0.15f), modifier = modifier.size(44.dp)) {
+        Box(contentAlignment = Alignment.Center) {
+            Text(iniciais, color = cor, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+        }
     }
 }
