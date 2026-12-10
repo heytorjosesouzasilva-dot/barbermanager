@@ -391,7 +391,7 @@ private fun DespesaForm(
             }
         }
     ) {
-        AppField(descricao, { if (it.length <= 150) descricao = it }, "Descrição *", error = if (tentou) erroDesc else null, capitalization = KeyboardCapitalization.Sentences)
+        AppField(descricao, { if (it.length <= 255) descricao = it }, "Descrição *", error = if (tentou) erroDesc else null, capitalization = KeyboardCapitalization.Sentences)
         AppField(tipo, { if (it.length <= 50) tipo = it }, "Tipo *", error = if (tentou) erroTipo else null, capitalization = KeyboardCapitalization.Sentences)
         AppField(valor, { valor = it }, "Valor (R$) *", error = if (tentou) erroValor else null, keyboardType = KeyboardType.Decimal)
         PickerField(

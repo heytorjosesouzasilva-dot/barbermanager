@@ -201,7 +201,11 @@ private fun ClienteForm(
     val erroNome = if (nome.isBlank()) "Informe o nome" else null
     val erroTel = if (telefone.isBlank()) "Informe o telefone" else null
     val erroEmail = if (email.isNotBlank() && !Validators.emailValido(email.trim())) "E-mail inválido" else null
-    val erroCpf = if (cpfDigitos.isNotEmpty() && !Validators.cpfValido(cpfDigitos)) "CPF inválido" else null
+    val erroCpf = when {
+        cpfDigitos.isEmpty() -> "Informe o CPF"
+        !Validators.cpfValido(cpfDigitos) -> "CPF inválido"
+        else -> null
+    }
     val valido = erroNome == null && erroTel == null && erroEmail == null && erroCpf == null
 
     FormSheet(
@@ -227,7 +231,7 @@ private fun ClienteForm(
         AppField(nome, { nome = it }, "Nome *", error = if (tentou) erroNome else null, capitalization = KeyboardCapitalization.Words)
         AppField(telefone, { telefone = it }, "Telefone *", error = if (tentou) erroTel else null, keyboardType = KeyboardType.Phone)
         AppField(email, { email = it }, "E-mail", error = if (tentou) erroEmail else null, keyboardType = KeyboardType.Email)
-        AppField(cpf, { if (it.length <= 14) cpf = it }, "CPF", error = if (tentou) erroCpf else null, keyboardType = KeyboardType.Number)
+        AppField(cpf, { if (it.length <= 14) cpf = it }, "CPF *", error = if (tentou) erroCpf else null, keyboardType = KeyboardType.Number)
         PickerField(
             value = if (nascimento.isEmpty()) "" else dataBr(nascimento),
             label = "Data de nascimento",

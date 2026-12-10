@@ -20,10 +20,10 @@ fun resumoGet(mes: String): Resumo {
     val ini = mesParam(mes)
     val r = linha(
         """SELECT COALESCE(SUM(pg.valor_pago), 0) AS receita,
-                  COALESCE(SUM(pg.valor_pago * b.percentual_comissao / 100), 0) AS comissoes
+                  COALESCE(SUM(pg.valor_pago * COALESCE(b.percentual_comissao, 0) / 100), 0) AS comissoes
            FROM pagamento pg
-           INNER JOIN agendamento a ON a.id_agendamento = pg.id_agendamento
-           INNER JOIN barbeiro b ON b.id = a.id_barbeiro
+           INNER JOIN agendamento a ON a.id_agendamento = pg.fk_agendamento_id_agendamento
+           INNER JOIN barbeiro b ON b.id_barbeiro = a.fk_barbeiro_id_barbeiro
            WHERE pg.data_pagamento >= ? AND pg.data_pagamento < CAST(? AS DATE) + INTERVAL '1 month'""",
         listOf(ini, ini))!!
     val d = linha("""SELECT COALESCE(SUM(valor), 0) AS total FROM despesa
@@ -38,16 +38,16 @@ fun resumoGet(mes: String): Resumo {
 fun comissoesGet(mes: String): List<Comissao> {
     val ini = mesParam(mes)
     return linhas(
-        """SELECT pb.nome, b.percentual_comissao,
+        """SELECT pb.nome, COALESCE(b.percentual_comissao, 0) AS percentual_comissao,
                   COUNT(pg.id_pagamento) AS atendimentos,
                   COALESCE(SUM(pg.valor_pago), 0) AS receita,
-                  COALESCE(SUM(pg.valor_pago * b.percentual_comissao / 100), 0) AS comissao
+                  COALESCE(SUM(pg.valor_pago * COALESCE(b.percentual_comissao, 0) / 100), 0) AS comissao
            FROM barbeiro b
-           INNER JOIN pessoa pb ON pb.id_pessoa = b.id
-           LEFT JOIN agendamento a ON a.id_barbeiro = b.id
-           LEFT JOIN pagamento pg ON pg.id_agendamento = a.id_agendamento
+           INNER JOIN pessoa pb ON pb.id_pessoa = b.fk_pessoa_id_pessoa
+           LEFT JOIN agendamento a ON a.fk_barbeiro_id_barbeiro = b.id_barbeiro
+           LEFT JOIN pagamento pg ON pg.fk_agendamento_id_agendamento = a.id_agendamento
                 AND pg.data_pagamento >= ? AND pg.data_pagamento < CAST(? AS DATE) + INTERVAL '1 month'
-           GROUP BY b.id, pb.nome, b.percentual_comissao
+           GROUP BY b.id_barbeiro, pb.nome, b.percentual_comissao
            ORDER BY comissao DESC, pb.nome""", listOf(ini, ini)
     ).map { c ->
         Comissao(
@@ -64,12 +64,15 @@ fun comissoesGet(mes: String): List<Comissao> {
 fun pagamentosGet(mes: String): List<Pagamento> {
     val ini = mesParam(mes)
     return linhas(
-        """SELECT pg.id_pagamento AS id, pg.id_agendamento, pg.forma_pagamento, pg.valor_pago, pg.data_pagamento,
+        """SELECT pg.id_pagamento AS id, pg.fk_agendamento_id_agendamento AS id_agendamento,
+                  pg.forma_pagamento, pg.valor_pago, pg.data_pagamento,
                   a.data_hora, pc.nome AS cliente, pb.nome AS barbeiro
            FROM pagamento pg
-           INNER JOIN agendamento a ON a.id_agendamento = pg.id_agendamento
-           INNER JOIN pessoa pc ON pc.id_pessoa = a.id_cliente
-           INNER JOIN pessoa pb ON pb.id_pessoa = a.id_barbeiro
+           INNER JOIN agendamento a ON a.id_agendamento = pg.fk_agendamento_id_agendamento
+           INNER JOIN cliente c ON c.id_cliente = a.fk_cliente_id_cliente
+           INNER JOIN pessoa pc ON pc.id_pessoa = c.fk_pessoa_id_pessoa
+           INNER JOIN barbeiro b ON b.id_barbeiro = a.fk_barbeiro_id_barbeiro
+           INNER JOIN pessoa pb ON pb.id_pessoa = b.fk_pessoa_id_pessoa
            WHERE pg.data_pagamento >= ? AND pg.data_pagamento < CAST(? AS DATE) + INTERVAL '1 month'
            ORDER BY pg.data_pagamento DESC""", listOf(ini, ini)
     ).map { p ->
@@ -101,7 +104,7 @@ fun pagamentosPost(b: PagamentoInput) = run {
         fail("Não é possível registrar pagamento de agendamento cancelado ou com falta.")
     }
     val novo = transacao {
-        escrever("INSERT INTO pagamento (id_agendamento, forma_pagamento, valor_pago, data_pagamento) VALUES (?, ?, ?, ?)",
+        escrever("INSERT INTO pagamento (fk_agendamento_id_agendamento, forma_pagamento, valor_pago, data_pagamento) VALUES (?, ?, ?, ?)",
                  listOf(idAg, forma, valor, dataPg))
         val novo = ultimoId()
         // agendamento pago passa a "concluído"
@@ -146,7 +149,7 @@ fun despesasGet(mes: String): List<Despesa> {
 fun despesaDados(b: DespesaInput): DespesaInput {
     val desc = b.descricao.trim()
     val tipo = b.tipoDespesa.trim()
-    if (desc == "" || desc.length > 150) fail("Informe a descrição (até 150 caracteres).")
+    if (desc == "" || desc.length > 255) fail("Informe a descrição (até 255 caracteres).")
     if (tipo == "" || tipo.length > 50) fail("Informe o tipo (até 50 caracteres).")
     if (b.valor <= 0) fail("Informe um valor maior que zero.")
     val data = dataValida(b.dataRegistro)

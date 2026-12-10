@@ -11,7 +11,7 @@ fun dashboardGet(): Dashboard {
     return Dashboard(
         clientes = linha("SELECT COUNT(*) AS t FROM cliente")!!.int("t"),
         funcionarios = linha("SELECT COUNT(*) AS t FROM barbeiro")!!.int("t"),
-        servicosAtivos = linha("SELECT COUNT(*) AS t FROM servico WHERE CAST(ativo AS INT) = 1")!!.int("t"),
+        servicosAtivos = linha("SELECT COUNT(*) AS t FROM servico WHERE COALESCE(CAST(ativo AS INT), 1) = 1")!!.int("t"),
         agendamentosHoje = linha("SELECT COUNT(*) AS t FROM agendamento WHERE CAST(data_hora AS DATE) = CURRENT_DATE")!!.int("t"),
         faturamentoMes = fat.float("t")
     )
