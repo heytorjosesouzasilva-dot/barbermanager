@@ -22,10 +22,10 @@ fun conflito(barbeiro: Int, inicio: String, fim: String, ignorarId: Int): Linha?
        WHERE a.id_barbeiro = ?
          AND a.id_agendamento <> ?
          AND a.status NOT IN ('cancelado', 'faltou')
-         AND a.data_hora >= DATE_SUB(?, INTERVAL 1 DAY)
+         AND a.data_hora >= CAST(? AS TIMESTAMP) - INTERVAL '1 day'
          AND a.data_hora <  ?
        GROUP BY a.id_agendamento, a.data_hora
-       HAVING DATE_ADD(a.data_hora, INTERVAL SUM(s.duracao_minutos) MINUTE) > ?
+       HAVING a.data_hora + SUM(s.duracao_minutos) * INTERVAL '1 minute' > ?
        LIMIT 1""",
     listOf(barbeiro, ignorarId, inicio, fim, inicio)
 )
@@ -35,7 +35,7 @@ fun agendamentosGet(data: String?, status: String?): List<Agendamento> {
     val params = mutableListOf<Any?>()
 
     if (data != null && Regex("^\\d{4}-\\d{2}-\\d{2}$").matches(data)) {
-        where += " AND a.data_hora >= ? AND a.data_hora < DATE_ADD(?, INTERVAL 1 DAY)"
+        where += " AND a.data_hora >= ? AND a.data_hora < CAST(? AS DATE) + INTERVAL '1 day'"
         params.add("$data 00:00:00")
         params.add(data)
     }
@@ -178,7 +178,7 @@ fun agendamentosDelete(id: Int) = run {
     try {
         escrever("DELETE FROM agendamento WHERE id_agendamento = ?", listOf(id)) // CASCADE limpa agendamento_servico
     } catch (e: SQLException) {
-        if (e.errorCode != 1451) throw e
+        if (e.sqlState != "23503") throw e // registro em uso (chave estrangeira)
         fail("Este agendamento possui pagamento registrado. Exclua o pagamento antes ou mude o status para Cancelado.")
     }
     ok("Agendamento excluído com sucesso!")

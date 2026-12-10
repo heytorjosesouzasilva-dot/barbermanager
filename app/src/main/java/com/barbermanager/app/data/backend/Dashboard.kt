@@ -6,13 +6,13 @@ import com.barbermanager.app.data.model.Dashboard
 
 fun dashboardGet(): Dashboard {
     val fat = linha("""SELECT COALESCE(SUM(valor_pago),0) AS t FROM pagamento
-                       WHERE MONTH(data_pagamento)=MONTH(CURDATE()) AND YEAR(data_pagamento)=YEAR(CURDATE())""")!!
+                       WHERE DATE_TRUNC('month', data_pagamento) = DATE_TRUNC('month', CURRENT_DATE)""")!!
 
     return Dashboard(
         clientes = linha("SELECT COUNT(*) AS t FROM cliente")!!.int("t"),
         funcionarios = linha("SELECT COUNT(*) AS t FROM barbeiro")!!.int("t"),
-        servicosAtivos = linha("SELECT COUNT(*) AS t FROM servico WHERE ativo=1")!!.int("t"),
-        agendamentosHoje = linha("SELECT COUNT(*) AS t FROM agendamento WHERE DATE(data_hora)=CURDATE()")!!.int("t"),
+        servicosAtivos = linha("SELECT COUNT(*) AS t FROM servico WHERE CAST(ativo AS INT) = 1")!!.int("t"),
+        agendamentosHoje = linha("SELECT COUNT(*) AS t FROM agendamento WHERE CAST(data_hora AS DATE) = CURRENT_DATE")!!.int("t"),
         faturamentoMes = fat.float("t")
     )
 }

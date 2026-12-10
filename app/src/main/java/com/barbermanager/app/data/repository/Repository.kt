@@ -8,7 +8,7 @@ import kotlinx.coroutines.withContext
 import java.sql.SQLException
 
 /**
- * Ponte entre as telas e o "backend" em Kotlin (pasta data/backend), que fala com o MySQL do Aiven.
+ * Ponte entre as telas e o "backend" em Kotlin (pasta data/backend), que fala com o PostgreSQL do Aiven.
  * Faz o papel do index.php: chama a função certa e transforma erros em mensagens para o usuário.
  */
 object Repository {
@@ -20,7 +20,7 @@ object Repository {
         } catch (e: ErroApp) {
             Result.failure(e)
         } catch (e: SQLException) {
-            Log.e("BarberManager", "SQL [${e.errorCode}]: ${e.message}", e)
+            Log.e("BarberManager", "SQL [${e.sqlState}]: ${e.message}", e)
             Result.failure(ErroApp(mensagemDeErro(e)))
         } catch (e: Exception) {
             Log.e("BarberManager", "ERRO", e)
@@ -28,22 +28,24 @@ object Repository {
         }
     }
 
-    /** Mesmas mensagens que o index.php devolvia para cada código de erro do MySQL. */
+    /** Mesmas mensagens que o index.php devolvia (códigos de erro do PostgreSQL). */
     private fun mensagemDeErro(e: SQLException): String {
         val m = e.message ?: ""
-        val c = e.errorCode
+        val estado = e.sqlState ?: ""
         return when {
-            c == 1062 && m.contains("cpf", true) -> "Já existe um cliente com este CPF."
-            c == 1062 && m.contains("email", true) -> "Já existe um cadastro com este e-mail."
-            c == 1062 && m.contains("id_agendamento", true) -> "Este agendamento já possui pagamento."
-            c == 1062 -> "Já existe um registro com esses dados."
-            c == 1451 -> "Este registro está vinculado a outros dados e não pode ser excluído."
-            c == 1452 -> "Cliente, barbeiro ou serviço inválido."
-            c == 1045 -> "Usuário ou senha do banco incorretos (confira db.user e db.pass no local.properties)."
-            e.sqlState?.startsWith("08") == true ->
+            estado == "23505" && m.contains("cpf", true) -> "Já existe um cliente com este CPF."
+            estado == "23505" && m.contains("email", true) -> "Já existe um cadastro com este e-mail."
+            estado == "23505" && m.contains("id_agendamento", true) -> "Este agendamento já possui pagamento."
+            estado == "23505" -> "Já existe um registro com esses dados."
+            estado == "23503" -> "Cliente, barbeiro ou serviço inválido (ou registro em uso)."
+            estado == "28P01" || estado == "28000" ->
+                "Usuário ou senha do banco incorretos (confira db.user e db.pass no local.properties)."
+            estado == "3D000" -> "Banco de dados não encontrado (confira db.name no local.properties)."
+            estado == "42P01" -> "Tabela não encontrada no banco. Execute o database/schema.sql no Aiven (veja o README)."
+            estado.startsWith("08") ->
                 "Sem conexão com o banco do Aiven. Confira a internet do celular/emulador, o db.host/db.port " +
                     "no local.properties e se o serviço está ligado no Aiven.\nDetalhe: ${m.lineSequence().first()}"
-            else -> "Erro ao acessar o banco de dados (código $c)."
+            else -> "Erro ao acessar o banco de dados ($estado): ${m.lineSequence().first()}"
         }
     }
 

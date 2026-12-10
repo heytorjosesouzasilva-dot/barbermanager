@@ -45,7 +45,7 @@ fun servicosDelete(id: Int) = run {
     try {
         escrever("DELETE FROM servico WHERE id_servico = ?", listOf(id))
     } catch (e: SQLException) {
-        if (e.errorCode != 1451) throw e
+        if (e.sqlState != "23503") throw e // registro em uso (chave estrangeira)
         fail("Não é possível excluir este serviço (está em uso em agendamentos).")
     }
     ok("Serviço excluído com sucesso!")

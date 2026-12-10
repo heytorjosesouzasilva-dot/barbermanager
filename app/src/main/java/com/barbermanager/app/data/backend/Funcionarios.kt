@@ -62,7 +62,7 @@ fun funcionariosDelete(id: Int) = run {
             escrever("DELETE FROM pessoa WHERE id_pessoa = ? AND NOT EXISTS (SELECT 1 FROM cliente WHERE id = ?)", listOf(id, id))
         }
     } catch (e: SQLException) {
-        if (e.errorCode != 1451) throw e
+        if (e.sqlState != "23503") throw e // registro em uso (chave estrangeira)
         fail("Este funcionário possui agendamentos vinculados e não pode ser excluído.")
     }
     ok("Funcionário excluído com sucesso!")

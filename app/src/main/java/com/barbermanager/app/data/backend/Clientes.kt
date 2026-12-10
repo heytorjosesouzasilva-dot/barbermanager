@@ -51,7 +51,7 @@ fun clientesGet(busca: String?): List<Cliente> {
     var params = listOf<Any?>()
     val b = busca?.trim() ?: ""
     if (b != "") {
-        sql += "WHERE p.nome LIKE ? OR p.telefone LIKE ? OR p.email LIKE ? "
+        sql += "WHERE p.nome ILIKE ? OR p.telefone ILIKE ? OR p.email ILIKE ? "
         val like = "%$b%"
         params = listOf(like, like, like)
     }
@@ -102,7 +102,7 @@ fun clientesDelete(id: Int) = run {
             escrever("DELETE FROM pessoa WHERE id_pessoa = ? AND NOT EXISTS (SELECT 1 FROM barbeiro WHERE id = ?)", listOf(id, id))
         }
     } catch (e: SQLException) {
-        if (e.errorCode != 1451) throw e
+        if (e.sqlState != "23503") throw e // registro em uso (chave estrangeira)
         fail("Este cliente possui agendamentos vinculados e não pode ser excluído.")
     }
     ok("Cliente excluído com sucesso!")

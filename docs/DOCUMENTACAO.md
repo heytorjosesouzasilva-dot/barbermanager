@@ -29,17 +29,17 @@ Fluxo principal: **Início → Clientes → Novo → Agendamentos → Novo → F
 
 ## Seção 11 — Integração com o banco de dados
 
-- **Tecnologia:** JDBC (driver `mysql-connector-java` 5.1.49) direto do app para o MySQL do Aiven, com SSL;
+- **Tecnologia:** JDBC (driver `org.postgresql:postgresql` 42.2) direto do app para o PostgreSQL do Aiven, com SSL;
   chamadas `suspend` em `ViewModel` (`viewModelScope`), executadas em segundo plano (`Dispatchers.IO`).
 - **Origem:** o backend PHP foi reescrito em Kotlin em `data/backend/`, um arquivo para cada arquivo PHP
-  (ver tabela no README), com o mesmo SQL, as mesmas validações e as mesmas mensagens.
+  (ver tabela no README), com o mesmo SQL (ajustado do MySQL para PostgreSQL), as mesmas validações e as mesmas mensagens.
 - **Exemplos:**
   - `clientesGet("ana")` → lista de clientes com pontos e nível (mesmo SQL do `clientes.php`).
   - `agendamentosPost(AgendamentoInput(1, 2, "2026-12-11 14:30", "agendado", listOf(1, 3)))` → `"Agendamento cadastrado com sucesso!"`.
   - Conflito de horário → `"O barbeiro já tem um atendimento que se sobrepõe a esse horário..."`.
 - **Código para explicar na defesa:** `data/backend/Banco.kt` (conexão), `data/repository/Repository.kt` (função `call`),
   `ui/common/BaseViewModel.kt` (`mutate`), `data/backend/Agendamentos.kt` (`conflito`).
-- **Persistência:** os dados ficam no MySQL do Aiven (nuvem); as credenciais ficam no `local.properties`, fora do GitHub.
+- **Persistência:** os dados ficam no PostgreSQL do Aiven (nuvem); as credenciais ficam no `local.properties`, fora do GitHub.
 
 ## Seção 12 — Uso de IA
 

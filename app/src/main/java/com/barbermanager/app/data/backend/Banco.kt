@@ -4,12 +4,12 @@ import java.sql.Connection
 import java.sql.DriverManager
 
 /*
- * Conexão com o MySQL do Aiven (equivalente ao db() do lib.php).
+ * Conexão com o PostgreSQL do Aiven (equivalente ao db() do lib.php).
  * Os dados de acesso vêm do local.properties (veja o README), que não vai para o GitHub.
  */
 object Banco {
     private var host = ""
-    private var porta = 3306
+    private var porta = 5432
     private var usuario = ""
     private var senha = ""
     private var nome = ""
@@ -31,15 +31,14 @@ object Banco {
         if (host.isBlank() || usuario.isBlank()) {
             fail("Banco não configurado: preencha db.host, db.port, db.user, db.pass e db.name no local.properties e rode o app de novo.")
         }
-        Class.forName("com.mysql.jdbc.Driver")
-        // SSL obrigatório (o Aiven exige). Sem o ca.pem a conexão é criptografada, mas sem verificar o servidor,
-        // igual ao MYSQLI_CLIENT_SSL_DONT_VERIFY_SERVER_CERT do PHP.
-        val url = "jdbc:mysql://$host:$porta/$nome" +
-            "?useSSL=true&requireSSL=true&verifyServerCertificate=false&enabledTLSProtocols=TLSv1.2" +
-            "&useUnicode=true&characterEncoding=UTF-8&tinyInt1isBit=false" +
-            "&connectTimeout=15000&socketTimeout=30000"
+        Class.forName("org.postgresql.Driver")
+        // SSL obrigatório (sslmode=require do Aiven): conexão criptografada, sem verificar o certificado.
+        // stringtype=unspecified: o banco entende os textos enviados como data, número etc. (igual ao PHP).
+        val url = "jdbc:postgresql://$host:$porta/$nome" +
+            "?ssl=true&sslmode=require&sslfactory=org.postgresql.ssl.NonValidatingFactory" +
+            "&stringtype=unspecified&connectTimeout=15&socketTimeout=30"
         val nova = DriverManager.getConnection(url, usuario, senha)
-        nova.createStatement().use { it.execute("SET time_zone = '-03:00'") } // CURDATE() no horário de Brasília
+        nova.createStatement().use { it.execute("SET TIME ZONE 'America/Sao_Paulo'") } // CURRENT_DATE no horário de Brasília
         con = nova
         return nova
     }

@@ -6,12 +6,12 @@ Projeto Final — Desenvolvimento Mobile 2026/2.
 ## Arquitetura
 
 ```
- Telas (Compose)  ->  ViewModels  ->  Repository  ->  data/backend (Kotlin + JDBC)  --MySQL + SSL-->  Aiven
+ Telas (Compose)  ->  ViewModels  ->  Repository  ->  data/backend (Kotlin + JDBC)  --PostgreSQL + SSL-->  Aiven
 ```
 
-Tudo é Kotlin: o app conecta direto no MySQL do Aiven, sem servidor PHP no meio.
+Tudo é Kotlin: o app conecta direto no PostgreSQL do Aiven, sem servidor PHP no meio.
 A pasta `data/backend` é o PHP reescrito em Kotlin, arquivo por arquivo,
-com as mesmas tabelas, **o mesmo SQL do MySQL**, as mesmas validações e as mesmas mensagens:
+com as mesmas tabelas, o mesmo SQL (ajustado para PostgreSQL), as mesmas validações e as mesmas mensagens:
 
 | PHP (sistema original)        | Kotlin (este app)                    |
 |-------------------------------|--------------------------------------|
@@ -46,17 +46,18 @@ Recurso do dispositivo: **discador e WhatsApp** (Intents) a partir do cadastro d
 
 ## Como executar
 
-1. No painel do Aiven (serviço MySQL → *Overview* → *Connection information*), copie host, porta, usuário, senha e banco.
+1. No painel do Aiven (serviço PostgreSQL → *Overview* → *Connection information*), copie hospedagem, porta, usuário, senha e banco.
 2. Abra (ou crie) o arquivo `local.properties` na **pasta raiz do projeto** (o mesmo onde fica o `sdk.dir`) e acrescente:
    ```properties
-   db.host=SEU-SERVICO-SEU-PROJETO.aivencloud.com
-   db.port=12345
+   db.host=banco-de-dados-barbearia-01.k.aivencloud.com
+   db.port=21648
    db.user=avnadmin
    db.pass=SUA_SENHA
    db.name=defaultdb
    ```
    Esse arquivo está no `.gitignore` e **não vai para o GitHub** (igual ao `config.local.php`).
-3. Se o banco ainda estiver vazio, execute `database/schema.sql` nele. Se ele já tem as tabelas do sistema PHP, não precisa.
+3. Se o banco ainda não tem as tabelas, execute `database/schema.sql` nele uma vez (no Aiven: *Query editor*, ou pelo DBeaver/psql).
+   Se elas já existem, não precisa.
 4. Android Studio → **Open** → pasta raiz deste repositório → aguarde o *Gradle Sync* → Run ▶.
 
 Depois de mudar o `local.properties`, rode o app de novo (os dados entram no app na hora de compilar).
@@ -68,18 +69,19 @@ Depois de mudar o `local.properties`, rode o app de novo (os dados entram no app
   e a internet do celular/emulador. Se você restringiu *Allowed IP addresses* no Aiven, o celular precisa estar
   liberado (para testes, `0.0.0.0/0`).
 - **"Usuário ou senha do banco incorretos"**: confira `db.user` e `db.pass`.
+- **"Tabela não encontrada"**: faltou executar o `database/schema.sql` (passo 3).
 
 ## Estrutura
 
 ```
 app/src/main/java/com/barbermanager/app/
-  data/backend/      conexão com o MySQL do Aiven + regras de negócio (o "PHP" em Kotlin)
+  data/backend/      conexão com o PostgreSQL do Aiven + regras de negócio (o "PHP" em Kotlin)
   data/model/        modelos (dados de cada tela)
   data/repository/   Repository: chama o backend em segundo plano e converte erros em mensagens (papel do index.php)
   ui/common/         componentes reutilizáveis, ViewModel base, validadores, formatadores
   ui/{home,clientes,servicos,funcionarios,agendamentos,financeiro}/   Screen + ViewModel
   ui/navigation/     NavHost e rotas
-database/schema.sql  esquema do MySQL (referência)
+database/schema.sql  esquema do PostgreSQL (criar as tabelas)
 docs/                rascunho da documentação (seções 9–12) e registro de testes
 ```
 

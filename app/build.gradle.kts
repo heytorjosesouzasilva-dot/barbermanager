@@ -6,7 +6,7 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-// Dados do MySQL no Aiven: ficam no local.properties (NÃO vai para o GitHub), igual ao config.local.php.
+// Dados do PostgreSQL no Aiven: ficam no local.properties (NÃO vai para o GitHub), igual ao config.local.php.
 val localProps = Properties().apply {
     val f = rootProject.file("local.properties")
     if (f.exists()) f.inputStream().use { load(it) }
@@ -25,7 +25,7 @@ android {
         versionName = "1.0"
 
         buildConfigField("String", "DB_HOST", "\"${prop("db.host")}\"")
-        buildConfigField("int", "DB_PORT", prop("db.port", "3306"))
+        buildConfigField("int", "DB_PORT", prop("db.port", "5432"))
         buildConfigField("String", "DB_USER", "\"${prop("db.user")}\"")
         buildConfigField("String", "DB_PASS", "\"${prop("db.pass")}\"")
         buildConfigField("String", "DB_NAME", "\"${prop("db.name", "defaultdb")}\"")
@@ -66,6 +66,6 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
 
-    // Driver JDBC do MySQL (a versão 5.1.x é a que funciona no Android)
-    implementation("mysql:mysql-connector-java:5.1.49")
+    // Driver JDBC do PostgreSQL (linha 42.2.x: compatível com o Android)
+    implementation("org.postgresql:postgresql:42.2.29")
 }

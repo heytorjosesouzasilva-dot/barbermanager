@@ -31,7 +31,7 @@ private fun executar(sql: String, params: List<Any?>): PreparedStatement {
         val n = i + 1
         when (v) {
             null -> st.setNull(n, Types.NULL)
-            is Boolean -> st.setInt(n, if (v) 1 else 0)
+            is Boolean -> st.setString(n, if (v) "1" else "0") // serve para coluna SMALLINT ou BOOLEAN
             is Int -> st.setInt(n, v)
             is Double -> st.setDouble(n, v)
             else -> st.setString(n, v.toString())
@@ -66,7 +66,8 @@ fun linha(sql: String, params: List<Any?> = emptyList()): Linha? = linhas(sql, p
 fun escrever(sql: String, params: List<Any?> = emptyList()): Int =
     executar(sql, params).use { it.executeUpdate() }
 
-fun ultimoId(): Int = linha("SELECT LAST_INSERT_ID() AS id")!!.int("id")
+/** Id gerado pelo último INSERT (igual ao ultimo_id() do PHP). */
+fun ultimoId(): Int = linha("SELECT lastval() AS id")!!.int("id")
 
 fun <T> transacao(fn: () -> T): T {
     val c = Banco.db()
@@ -87,7 +88,11 @@ fun <T> transacao(fn: () -> T): T {
 fun marcas(qtd: Int) = List(qtd) { "?" }.joinToString(", ")
 
 /* Leitura dos valores de uma linha (como os (int), (float) do PHP) */
-fun Linha.int(k: String): Int = this[k]?.toDoubleOrNull()?.toInt() ?: 0
+fun Linha.int(k: String): Int = when (this[k]) {
+    "t", "true" -> 1
+    "f", "false" -> 0
+    else -> this[k]?.toDoubleOrNull()?.toInt() ?: 0
+}
 fun Linha.float(k: String): Double = this[k]?.toDoubleOrNull() ?: 0.0
 fun Linha.texto(k: String): String = this[k] ?: ""
 fun Linha.textoOuNull(k: String): String? = this[k]

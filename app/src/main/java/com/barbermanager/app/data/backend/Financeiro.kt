@@ -24,10 +24,10 @@ fun resumoGet(mes: String): Resumo {
            FROM pagamento pg
            INNER JOIN agendamento a ON a.id_agendamento = pg.id_agendamento
            INNER JOIN barbeiro b ON b.id = a.id_barbeiro
-           WHERE pg.data_pagamento >= ? AND pg.data_pagamento < DATE_ADD(?, INTERVAL 1 MONTH)""",
+           WHERE pg.data_pagamento >= ? AND pg.data_pagamento < CAST(? AS DATE) + INTERVAL '1 month'""",
         listOf(ini, ini))!!
     val d = linha("""SELECT COALESCE(SUM(valor), 0) AS total FROM despesa
-                     WHERE data_registro >= ? AND data_registro < DATE_ADD(?, INTERVAL 1 MONTH)""", listOf(ini, ini))!!
+                     WHERE data_registro >= ? AND data_registro < CAST(? AS DATE) + INTERVAL '1 month'""", listOf(ini, ini))!!
 
     val receita = r.float("receita")
     val com = r.float("comissoes")
@@ -46,7 +46,7 @@ fun comissoesGet(mes: String): List<Comissao> {
            INNER JOIN pessoa pb ON pb.id_pessoa = b.id
            LEFT JOIN agendamento a ON a.id_barbeiro = b.id
            LEFT JOIN pagamento pg ON pg.id_agendamento = a.id_agendamento
-                AND pg.data_pagamento >= ? AND pg.data_pagamento < DATE_ADD(?, INTERVAL 1 MONTH)
+                AND pg.data_pagamento >= ? AND pg.data_pagamento < CAST(? AS DATE) + INTERVAL '1 month'
            GROUP BY b.id, pb.nome, b.percentual_comissao
            ORDER BY comissao DESC, pb.nome""", listOf(ini, ini)
     ).map { c ->
@@ -70,7 +70,7 @@ fun pagamentosGet(mes: String): List<Pagamento> {
            INNER JOIN agendamento a ON a.id_agendamento = pg.id_agendamento
            INNER JOIN pessoa pc ON pc.id_pessoa = a.id_cliente
            INNER JOIN pessoa pb ON pb.id_pessoa = a.id_barbeiro
-           WHERE pg.data_pagamento >= ? AND pg.data_pagamento < DATE_ADD(?, INTERVAL 1 MONTH)
+           WHERE pg.data_pagamento >= ? AND pg.data_pagamento < CAST(? AS DATE) + INTERVAL '1 month'
            ORDER BY pg.data_pagamento DESC""", listOf(ini, ini)
     ).map { p ->
         Pagamento(
@@ -130,7 +130,7 @@ fun despesasGet(mes: String): List<Despesa> {
     val ini = mesParam(mes)
     return linhas(
         """SELECT id_despesa, descricao, valor, data_registro, tipo_despesa FROM despesa
-           WHERE data_registro >= ? AND data_registro < DATE_ADD(?, INTERVAL 1 MONTH)
+           WHERE data_registro >= ? AND data_registro < CAST(? AS DATE) + INTERVAL '1 month'
            ORDER BY data_registro DESC, id_despesa DESC""", listOf(ini, ini)
     ).map { d ->
         Despesa(
@@ -173,7 +173,7 @@ fun despesasDelete(id: Int) = run {
     try {
         escrever("DELETE FROM despesa WHERE id_despesa = ?", listOf(id))
     } catch (e: SQLException) {
-        if (e.errorCode != 1451) throw e
+        if (e.sqlState != "23503") throw e // registro em uso (chave estrangeira)
         fail("Esta despesa está vinculada a um serviço (insumo) e não pode ser excluída.")
     }
     ok("Despesa excluída com sucesso!")
