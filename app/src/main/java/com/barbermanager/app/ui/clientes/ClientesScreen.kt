@@ -1,5 +1,6 @@
 package com.barbermanager.app.ui.clientes
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -39,6 +40,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.barbermanager.app.data.model.Cliente
 import com.barbermanager.app.data.model.ClienteInput
 import com.barbermanager.app.ui.common.AppField
+import com.barbermanager.app.ui.common.Avatar
 import com.barbermanager.app.ui.common.CollectEvents
 import com.barbermanager.app.ui.common.ConfirmDialog
 import com.barbermanager.app.ui.common.FormSheet
@@ -148,11 +150,17 @@ private fun ClienteCard(
     }
     Card(
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(c.nome, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                Avatar(c.nome, cor)
+                Text(
+                    c.nome,
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f).padding(horizontal = 12.dp)
+                )
                 Tag("$emoji ${c.nivel}", cor)
             }
             Text(c.telefone, style = MaterialTheme.typography.bodyMedium)

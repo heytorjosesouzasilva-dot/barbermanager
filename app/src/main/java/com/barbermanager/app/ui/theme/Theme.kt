@@ -1,10 +1,14 @@
 package com.barbermanager.app.ui.theme
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 
 /* Paleta copiada do style.css do sistema web em PHP */
 val NavSlate = Color(0xFF1F2937)      // .topnav
@@ -48,11 +52,30 @@ private val BarberColors = lightColorScheme(
     onErrorContainer = Color(0xFF7F1D1D)
 )
 
+/* Títulos um pouco mais fortes que o padrão */
+private val base = Typography()
+private val BarberTypography = Typography(
+    headlineMedium = base.headlineMedium.copy(fontWeight = FontWeight.Bold),
+    headlineSmall = base.headlineSmall.copy(fontWeight = FontWeight.Bold),
+    titleLarge = base.titleLarge.copy(fontWeight = FontWeight.SemiBold),
+    titleMedium = base.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+    titleSmall = base.titleSmall.copy(fontWeight = FontWeight.SemiBold)
+)
+
+/* Cantos arredondados (campos de texto usam o extraSmall) */
+private val BarberShapes = Shapes(
+    extraSmall = RoundedCornerShape(10.dp),
+    small = RoundedCornerShape(10.dp),
+    medium = RoundedCornerShape(14.dp),
+    large = RoundedCornerShape(18.dp)
+)
+
 @Composable
 fun BarberManagerTheme(content: @Composable () -> Unit) {
     MaterialTheme(
         colorScheme = BarberColors,
-        typography = Typography(),
+        typography = BarberTypography,
+        shapes = BarberShapes,
         content = content
     )
 }

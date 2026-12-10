@@ -1,5 +1,6 @@
 package com.barbermanager.app.ui.funcionarios
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -34,6 +35,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.barbermanager.app.data.model.Funcionario
 import com.barbermanager.app.data.model.FuncionarioInput
 import com.barbermanager.app.ui.common.AppField
+import com.barbermanager.app.ui.common.Avatar
 import com.barbermanager.app.ui.common.CollectEvents
 import com.barbermanager.app.ui.common.ConfirmDialog
 import com.barbermanager.app.ui.common.FormSheet
@@ -71,10 +73,12 @@ fun FuncionariosScreen(onBack: () -> Unit, vm: FuncionariosViewModel = viewModel
         ) { f ->
             Card(
                 shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
             ) {
                 Row(Modifier.fillMaxWidth().padding(start = 16.dp, top = 12.dp, bottom = 12.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Avatar(f.nome)
+                    Column(Modifier.weight(1f).padding(start = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(f.nome, style = MaterialTheme.typography.titleMedium)
                         if (!f.especialidade.isNullOrBlank()) {
                             Text(f.especialidade, style = MaterialTheme.typography.bodyMedium)

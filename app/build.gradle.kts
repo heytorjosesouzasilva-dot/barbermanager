@@ -29,6 +29,10 @@ android {
         buildConfigField("String", "DB_USER", "\"${prop("db.user")}\"")
         buildConfigField("String", "DB_PASS", "\"${prop("db.pass")}\"")
         buildConfigField("String", "DB_NAME", "\"${prop("db.name", "defaultdb")}\"")
+
+        // Login do app (também no local.properties). Se não preencher, fica admin / admin123.
+        buildConfigField("String", "APP_USER", "\"${prop("app.user", "admin")}\"")
+        buildConfigField("String", "APP_PASS", "\"${prop("app.pass", "admin123")}\"")
     }
 
     buildTypes {
