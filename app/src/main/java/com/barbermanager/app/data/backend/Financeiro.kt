@@ -1,6 +1,6 @@
 package com.barbermanager.app.data.backend
 
-import android.database.sqlite.SQLiteConstraintException
+import java.sql.SQLException
 import com.barbermanager.app.data.model.Comissao
 import com.barbermanager.app.data.model.Despesa
 import com.barbermanager.app.data.model.DespesaInput
@@ -24,10 +24,10 @@ fun resumoGet(mes: String): Resumo {
            FROM pagamento pg
            INNER JOIN agendamento a ON a.id_agendamento = pg.id_agendamento
            INNER JOIN barbeiro b ON b.id = a.id_barbeiro
-           WHERE pg.data_pagamento >= ? AND pg.data_pagamento < date(?, '+1 month')""",
+           WHERE pg.data_pagamento >= ? AND pg.data_pagamento < CAST(? AS DATE) + INTERVAL '1 month'""",
         listOf(ini, ini))!!
     val d = linha("""SELECT COALESCE(SUM(valor), 0) AS total FROM despesa
-                     WHERE data_registro >= ? AND data_registro < date(?, '+1 month')""", listOf(ini, ini))!!
+                     WHERE data_registro >= ? AND data_registro < CAST(? AS DATE) + INTERVAL '1 month'""", listOf(ini, ini))!!
 
     val receita = r.float("receita")
     val com = r.float("comissoes")
@@ -46,7 +46,7 @@ fun comissoesGet(mes: String): List<Comissao> {
            INNER JOIN pessoa pb ON pb.id_pessoa = b.id
            LEFT JOIN agendamento a ON a.id_barbeiro = b.id
            LEFT JOIN pagamento pg ON pg.id_agendamento = a.id_agendamento
-                AND pg.data_pagamento >= ? AND pg.data_pagamento < date(?, '+1 month')
+                AND pg.data_pagamento >= ? AND pg.data_pagamento < CAST(? AS DATE) + INTERVAL '1 month'
            GROUP BY b.id, pb.nome, b.percentual_comissao
            ORDER BY comissao DESC, pb.nome""", listOf(ini, ini)
     ).map { c ->
@@ -70,7 +70,7 @@ fun pagamentosGet(mes: String): List<Pagamento> {
            INNER JOIN agendamento a ON a.id_agendamento = pg.id_agendamento
            INNER JOIN pessoa pc ON pc.id_pessoa = a.id_cliente
            INNER JOIN pessoa pb ON pb.id_pessoa = a.id_barbeiro
-           WHERE pg.data_pagamento >= ? AND pg.data_pagamento < date(?, '+1 month')
+           WHERE pg.data_pagamento >= ? AND pg.data_pagamento < CAST(? AS DATE) + INTERVAL '1 month'
            ORDER BY pg.data_pagamento DESC""", listOf(ini, ini)
     ).map { p ->
         Pagamento(
@@ -101,8 +101,9 @@ fun pagamentosPost(b: PagamentoInput) = run {
         fail("Não é possível registrar pagamento de agendamento cancelado ou com falta.")
     }
     val novo = transacao {
-        val novo = inserir("INSERT INTO pagamento (id_agendamento, forma_pagamento, valor_pago, data_pagamento) VALUES (?, ?, ?, ?)",
-                           listOf(idAg, forma, valor, dataPg))
+        escrever("INSERT INTO pagamento (id_agendamento, forma_pagamento, valor_pago, data_pagamento) VALUES (?, ?, ?, ?)",
+                 listOf(idAg, forma, valor, dataPg))
+        val novo = ultimoId()
         // agendamento pago passa a "concluído"
         escrever("UPDATE agendamento SET status = 'concluido' WHERE id_agendamento = ? AND status IN ('agendado', 'confirmado')",
                  listOf(idAg))
@@ -129,7 +130,7 @@ fun despesasGet(mes: String): List<Despesa> {
     val ini = mesParam(mes)
     return linhas(
         """SELECT id_despesa, descricao, valor, data_registro, tipo_despesa FROM despesa
-           WHERE data_registro >= ? AND data_registro < date(?, '+1 month')
+           WHERE data_registro >= ? AND data_registro < CAST(? AS DATE) + INTERVAL '1 month'
            ORDER BY data_registro DESC, id_despesa DESC""", listOf(ini, ini)
     ).map { d ->
         Despesa(
@@ -154,8 +155,9 @@ fun despesaDados(b: DespesaInput): DespesaInput {
 
 fun despesasPost(b: DespesaInput) = run {
     val (desc, valor, data, tipo) = despesaDados(b)
-    val novo = inserir("INSERT INTO despesa (descricao, valor, data_registro, tipo_despesa) VALUES (?, ?, ?, ?)",
-                       listOf(desc, valor, data, tipo))
+    escrever("INSERT INTO despesa (descricao, valor, data_registro, tipo_despesa) VALUES (?, ?, ?, ?)",
+             listOf(desc, valor, data, tipo))
+    val novo = ultimoId()
     ok("Despesa cadastrada com sucesso!", novo)
 }
 
@@ -168,6 +170,11 @@ fun despesasPut(id: Int, b: DespesaInput) = run {
 }
 
 fun despesasDelete(id: Int) = run {
-    escrever("DELETE FROM despesa WHERE id_despesa = ?", listOf(id))
+    try {
+        escrever("DELETE FROM despesa WHERE id_despesa = ?", listOf(id))
+    } catch (e: SQLException) {
+        if (e.sqlState != "23503") throw e // registro em uso (chave estrangeira)
+        fail("Esta despesa está vinculada a um serviço (insumo) e não pode ser excluída.")
+    }
     ok("Despesa excluída com sucesso!")
 }

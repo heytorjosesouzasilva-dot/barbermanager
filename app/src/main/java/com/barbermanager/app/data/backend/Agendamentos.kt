@@ -1,6 +1,6 @@
 package com.barbermanager.app.data.backend
 
-import android.database.sqlite.SQLiteConstraintException
+import java.sql.SQLException
 import com.barbermanager.app.data.model.Agendamento
 import com.barbermanager.app.data.model.AgendamentoInput
 import com.barbermanager.app.data.model.AgendamentoPendente
@@ -22,10 +22,10 @@ fun conflito(barbeiro: Int, inicio: String, fim: String, ignorarId: Int): Linha?
        WHERE a.id_barbeiro = ?
          AND a.id_agendamento <> ?
          AND a.status NOT IN ('cancelado', 'faltou')
-         AND a.data_hora >= datetime(?, '-1 day')
+         AND a.data_hora >= CAST(? AS TIMESTAMP) - INTERVAL '1 day'
          AND a.data_hora <  ?
        GROUP BY a.id_agendamento, a.data_hora
-       HAVING datetime(a.data_hora, '+' || SUM(s.duracao_minutos) || ' minutes') > ?
+       HAVING a.data_hora + SUM(s.duracao_minutos) * INTERVAL '1 minute' > ?
        LIMIT 1""",
     listOf(barbeiro, ignorarId, inicio, fim, inicio)
 )
@@ -35,7 +35,7 @@ fun agendamentosGet(data: String?, status: String?): List<Agendamento> {
     val params = mutableListOf<Any?>()
 
     if (data != null && Regex("^\\d{4}-\\d{2}-\\d{2}$").matches(data)) {
-        where += " AND a.data_hora >= ? AND a.data_hora < date(?, '+1 day')"
+        where += " AND a.data_hora >= ? AND a.data_hora < CAST(? AS DATE) + INTERVAL '1 day'"
         params.add("$data 00:00:00")
         params.add(data)
     }
@@ -153,8 +153,9 @@ fun agendamentosPendentesGet(): List<AgendamentoPendente> =
 fun agendamentosPost(b: AgendamentoInput) = run {
     val (cli, bar, inicio, status, servicos) = agendamentoDados(b, 0)
     val novo = transacao {
-        val novo = inserir("INSERT INTO agendamento (data_hora, status, id_cliente, id_barbeiro) VALUES (?, ?, ?, ?)",
-                           listOf(inicio, status, cli, bar))
+        escrever("INSERT INTO agendamento (data_hora, status, id_cliente, id_barbeiro) VALUES (?, ?, ?, ?)",
+                 listOf(inicio, status, cli, bar))
+        val novo = ultimoId()
         agendamentoItens(novo, servicos)
         novo
     }
@@ -176,7 +177,8 @@ fun agendamentosPut(id: Int, b: AgendamentoInput) = run {
 fun agendamentosDelete(id: Int) = run {
     try {
         escrever("DELETE FROM agendamento WHERE id_agendamento = ?", listOf(id)) // CASCADE limpa agendamento_servico
-    } catch (e: SQLiteConstraintException) {
+    } catch (e: SQLException) {
+        if (e.sqlState != "23503") throw e // registro em uso (chave estrangeira)
         fail("Este agendamento possui pagamento registrado. Exclua o pagamento antes ou mude o status para Cancelado.")
     }
     ok("Agendamento excluído com sucesso!")

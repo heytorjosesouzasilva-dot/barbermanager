@@ -1,6 +1,6 @@
 package com.barbermanager.app.data.backend
 
-import android.database.sqlite.SQLiteConstraintException
+import java.sql.SQLException
 import com.barbermanager.app.data.model.Funcionario
 import com.barbermanager.app.data.model.FuncionarioInput
 
@@ -23,7 +23,7 @@ fun funcionarioDados(b: FuncionarioInput): FuncionarioInput {
 
 fun funcionariosGet(): List<Funcionario> =
     linhas("""SELECT p.id_pessoa AS id, p.nome, p.telefone, p.email, b.percentual_comissao, b.especialidade
-              FROM pessoa p INNER JOIN barbeiro b ON b.id = p.id_pessoa ORDER BY p.nome COLLATE NOCASE""").map { f ->
+              FROM pessoa p INNER JOIN barbeiro b ON b.id = p.id_pessoa ORDER BY p.nome""").map { f ->
         Funcionario(
             id = f.int("id"),
             nome = f.texto("nome"),
@@ -37,7 +37,8 @@ fun funcionariosGet(): List<Funcionario> =
 fun funcionariosPost(b: FuncionarioInput) = run {
     val (nome, tel, email, espec, com) = funcionarioDados(b)
     val novo = transacao {
-        val novo = inserir("INSERT INTO pessoa (nome, telefone, email) VALUES (?, ?, ?)", listOf(nome, tel, email))
+        escrever("INSERT INTO pessoa (nome, telefone, email) VALUES (?, ?, ?)", listOf(nome, tel, email))
+        val novo = ultimoId()
         escrever("INSERT INTO barbeiro (id, percentual_comissao, especialidade) VALUES (?, ?, ?)", listOf(novo, com, espec))
         novo
     }
@@ -60,7 +61,8 @@ fun funcionariosDelete(id: Int) = run {
             escrever("DELETE FROM barbeiro WHERE id = ?", listOf(id))
             escrever("DELETE FROM pessoa WHERE id_pessoa = ? AND NOT EXISTS (SELECT 1 FROM cliente WHERE id = ?)", listOf(id, id))
         }
-    } catch (e: SQLiteConstraintException) {
+    } catch (e: SQLException) {
+        if (e.sqlState != "23503") throw e // registro em uso (chave estrangeira)
         fail("Este funcionário possui agendamentos vinculados e não pode ser excluído.")
     }
     ok("Funcionário excluído com sucesso!")

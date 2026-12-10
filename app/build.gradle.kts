@@ -1,8 +1,17 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+
+// Dados do PostgreSQL no Aiven: ficam no local.properties (NÃO vai para o GitHub), igual ao config.local.php.
+val localProps = Properties().apply {
+    val f = rootProject.file("local.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+fun prop(nome: String, padrao: String = "") = (localProps.getProperty(nome) ?: padrao).replace("\\", "\\\\").replace("\"", "\\\"")
 
 android {
     namespace = "com.barbermanager.app"
@@ -14,6 +23,12 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "1.0"
+
+        buildConfigField("String", "DB_HOST", "\"${prop("db.host")}\"")
+        buildConfigField("int", "DB_PORT", prop("db.port", "5432"))
+        buildConfigField("String", "DB_USER", "\"${prop("db.user")}\"")
+        buildConfigField("String", "DB_PASS", "\"${prop("db.pass")}\"")
+        buildConfigField("String", "DB_NAME", "\"${prop("db.name", "defaultdb")}\"")
     }
 
     buildTypes {
@@ -31,6 +46,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
@@ -49,4 +65,7 @@ dependencies {
     implementation("androidx.navigation:navigation-compose:2.8.5")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
+
+    // Driver JDBC do PostgreSQL (linha 42.2.x: compatível com o Android)
+    implementation("org.postgresql:postgresql:42.2.29")
 }

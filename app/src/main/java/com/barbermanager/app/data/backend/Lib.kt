@@ -1,9 +1,8 @@
 package com.barbermanager.app.data.backend
 
-import android.database.Cursor
-import android.database.sqlite.SQLiteStatement
-import android.util.Patterns
 import com.barbermanager.app.data.model.Resposta
+import java.sql.PreparedStatement
+import java.sql.Types
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.YearMonth
@@ -12,7 +11,7 @@ import java.time.format.ResolverStyle
 
 /*
  * Funções de apoio (equivalente ao lib.php):
- * consultas, respostas, erros e validações.
+ * consultas preparadas, respostas, erros e validações.
  */
 
 /** Erro com mensagem pronta para o usuário (igual ao ApiError do PHP). */
@@ -22,63 +21,66 @@ fun fail(mensagem: String): Nothing = throw ErroApp(mensagem)
 
 fun ok(mensagem: String, id: Int? = null) = Resposta(mensagem, id)
 
-/* ------------------------------------------------------- consultas         */
+/* ------------------------------------------------- consultas preparadas    */
 /** Uma linha do resultado: coluna -> valor (igual ao fetch_all(MYSQLI_ASSOC)). */
-typealias Linha = Map<String, Any?>
+typealias Linha = Map<String, String?>
 
-fun linhas(sql: String, params: List<Any?> = emptyList()): List<Linha> {
-    val args = params.map { if (it is Boolean) (if (it) "1" else "0") else it.toString() }.toTypedArray()
-    Banco.db.rawQuery(sql, args).use { c ->
-        val saida = mutableListOf<Linha>()
-        while (c.moveToNext()) {
-            val linha = LinkedHashMap<String, Any?>()
-            for (i in 0 until c.columnCount) {
-                linha[c.getColumnName(i)] = when (c.getType(i)) {
-                    Cursor.FIELD_TYPE_NULL -> null
-                    Cursor.FIELD_TYPE_INTEGER -> c.getLong(i)
-                    Cursor.FIELD_TYPE_FLOAT -> c.getDouble(i)
-                    else -> c.getString(i)
-                }
-            }
-            saida.add(linha)
+private fun executar(sql: String, params: List<Any?>): PreparedStatement {
+    val st = Banco.db().prepareStatement(sql)
+    params.forEachIndexed { i, v ->
+        val n = i + 1
+        when (v) {
+            null -> st.setNull(n, Types.NULL)
+            is Boolean -> st.setString(n, if (v) "1" else "0") // serve para coluna SMALLINT ou BOOLEAN
+            is Int -> st.setInt(n, v)
+            is Double -> st.setDouble(n, v)
+            else -> st.setString(n, v.toString())
         }
-        return saida
     }
+    return st
 }
+
+fun linhas(sql: String, params: List<Any?> = emptyList()): List<Linha> =
+    executar(sql, params).use { st ->
+        st.executeQuery().use { rs ->
+            val meta = rs.metaData
+            val saida = mutableListOf<Linha>()
+            while (rs.next()) {
+                val linha = LinkedHashMap<String, String?>()
+                for (i in 1..meta.columnCount) {
+                    var v = rs.getString(i)
+                    if (v != null && (meta.columnType(i) == Types.TIMESTAMP)) v = v.take(19) // tira o ".0"
+                    linha[meta.getColumnLabel(i)] = v
+                }
+                saida.add(linha)
+            }
+            saida
+        }
+    }
+
+private fun java.sql.ResultSetMetaData.columnType(i: Int) = getColumnType(i)
 
 fun linha(sql: String, params: List<Any?> = emptyList()): Linha? = linhas(sql, params).firstOrNull()
 
 /** INSERT/UPDATE/DELETE. Devolve quantas linhas foram afetadas. */
 fun escrever(sql: String, params: List<Any?> = emptyList()): Int =
-    Banco.db.compileStatement(sql).use { st -> bind(st, params); st.executeUpdateDelete() }
+    executar(sql, params).use { it.executeUpdate() }
 
-/** INSERT que devolve o id criado (escrever + ultimo_id do PHP). */
-fun inserir(sql: String, params: List<Any?> = emptyList()): Int =
-    Banco.db.compileStatement(sql).use { st -> bind(st, params); st.executeInsert().toInt() }
-
-private fun bind(st: SQLiteStatement, params: List<Any?>) {
-    params.forEachIndexed { i, v ->
-        val n = i + 1
-        when (v) {
-            null -> st.bindNull(n)
-            is Boolean -> st.bindLong(n, if (v) 1 else 0)
-            is Int -> st.bindLong(n, v.toLong())
-            is Long -> st.bindLong(n, v)
-            is Double -> st.bindDouble(n, v)
-            else -> st.bindString(n, v.toString())
-        }
-    }
-}
+/** Id gerado pelo último INSERT (igual ao ultimo_id() do PHP). */
+fun ultimoId(): Int = linha("SELECT lastval() AS id")!!.int("id")
 
 fun <T> transacao(fn: () -> T): T {
-    val db = Banco.db
-    db.beginTransaction()
+    val c = Banco.db()
+    c.autoCommit = false
     try {
         val r = fn()
-        db.setTransactionSuccessful()
+        c.commit()
         return r
+    } catch (e: Throwable) {
+        c.rollback()
+        throw e
     } finally {
-        db.endTransaction()
+        c.autoCommit = true
     }
 }
 
@@ -86,10 +88,14 @@ fun <T> transacao(fn: () -> T): T {
 fun marcas(qtd: Int) = List(qtd) { "?" }.joinToString(", ")
 
 /* Leitura dos valores de uma linha (como os (int), (float) do PHP) */
-fun Linha.int(k: String): Int = (this[k] as? Number)?.toInt() ?: this[k]?.toString()?.toIntOrNull() ?: 0
-fun Linha.float(k: String): Double = (this[k] as? Number)?.toDouble() ?: this[k]?.toString()?.toDoubleOrNull() ?: 0.0
-fun Linha.texto(k: String): String = this[k]?.toString() ?: ""
-fun Linha.textoOuNull(k: String): String? = this[k]?.toString()
+fun Linha.int(k: String): Int = when (this[k]) {
+    "t", "true" -> 1
+    "f", "false" -> 0
+    else -> this[k]?.toDoubleOrNull()?.toInt() ?: 0
+}
+fun Linha.float(k: String): Double = this[k]?.toDoubleOrNull() ?: 0.0
+fun Linha.texto(k: String): String = this[k] ?: ""
+fun Linha.textoOuNull(k: String): String? = this[k]
 
 /* ------------------------------------------------------------ validações   */
 fun cpfValido(cpf: String): Boolean {
@@ -102,7 +108,7 @@ fun cpfValido(cpf: String): Boolean {
     return true
 }
 
-fun emailValido(email: String) = Patterns.EMAIL_ADDRESS.matcher(email).matches()
+fun emailValido(email: String) = Regex("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$").matches(email)
 
 private val FMT_DATA = DateTimeFormatter.ofPattern("uuuu-MM-dd").withResolverStyle(ResolverStyle.STRICT)
 private val FMT_DATA_HORA = DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm").withResolverStyle(ResolverStyle.STRICT)
