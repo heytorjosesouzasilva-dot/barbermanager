@@ -29,7 +29,7 @@ Fluxo principal: **Início → Clientes → Novo → Agendamentos → Novo → F
 
 ## Seção 11 — Integração com o banco de dados
 
-- **Tecnologia:** JDBC (driver `org.postgresql:postgresql` 42.2) direto do app para o PostgreSQL do Aiven, com SSL;
+- **Tecnologia:** JDBC (driver `org.postgresql:postgresql` 42.2.8) direto do app para o PostgreSQL do Aiven, com SSL;
   chamadas `suspend` em `ViewModel` (`viewModelScope`), executadas em segundo plano (`Dispatchers.IO`).
 - **Origem:** o backend PHP foi reescrito em Kotlin em `data/backend/`, um arquivo para cada arquivo PHP
   (ver tabela no README), com o mesmo SQL (ajustado do MySQL para PostgreSQL), as mesmas validações e as mesmas mensagens.

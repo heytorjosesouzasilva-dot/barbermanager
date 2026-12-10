@@ -3,14 +3,15 @@ package com.barbermanager.app.ui.home
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AttachMoney
 import androidx.compose.material.icons.filled.Badge
@@ -69,45 +70,50 @@ fun HomeScreen(onOpen: (String) -> Unit, vm: HomeViewModel = viewModel()) {
             )
         }
     ) { pad ->
-        Column(
-            Modifier.padding(pad).verticalScroll(rememberScrollState()).padding(16.dp),
+        // Tela inicial em LazyColumn: painel no topo e a lista de módulos embaixo
+        LazyColumn(
+            modifier = Modifier.padding(pad),
+            contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Text("Painel geral", style = MaterialTheme.typography.titleLarge)
+            item { Text("Painel geral", style = MaterialTheme.typography.titleLarge) }
 
-            when {
-                st.loading && st.data == null -> {
-                    Row(Modifier.fillMaxWidth().height(120.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                        CircularProgressIndicator()
+            item {
+                when {
+                    st.loading && st.data == null -> {
+                        Row(Modifier.fillMaxWidth().height(120.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                            CircularProgressIndicator()
+                        }
                     }
-                }
-                st.data != null -> {
-                    val d = st.data!!
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        StatCard("Clientes", d.clientes.toString(), Modifier.weight(1f))
-                        StatCard("Funcionários", d.funcionarios.toString(), Modifier.weight(1f))
+                    st.data != null -> {
+                        val d = st.data!!
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                StatCard("Clientes", d.clientes.toString(), Modifier.weight(1f))
+                                StatCard("Funcionários", d.funcionarios.toString(), Modifier.weight(1f))
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                StatCard("Serviços ativos", d.servicosAtivos.toString(), Modifier.weight(1f))
+                                StatCard("Agendamentos hoje", d.agendamentosHoje.toString(), Modifier.weight(1f))
+                            }
+                            StatCard("Faturamento do mês", d.faturamentoMes.brl(), Modifier.fillMaxWidth())
+                        }
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        StatCard("Serviços ativos", d.servicosAtivos.toString(), Modifier.weight(1f))
-                        StatCard("Agendamentos hoje", d.agendamentosHoje.toString(), Modifier.weight(1f))
-                    }
-                    StatCard("Faturamento do mês", d.faturamentoMes.brl(), Modifier.fillMaxWidth())
-                }
-                st.error != null -> {
-                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.25f))) {
-                        Column(Modifier.padding(16.dp)) {
-                            Text(st.error!!, color = MaterialTheme.colorScheme.error)
-                            TextButton(onClick = { vm.load() }) { Text("Tentar novamente") }
+                    st.error != null -> {
+                        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.25f))) {
+                            Column(Modifier.padding(16.dp)) {
+                                Text(st.error!!, color = MaterialTheme.colorScheme.error)
+                                TextButton(onClick = { vm.load() }) { Text("Tentar novamente") }
+                            }
                         }
                     }
                 }
             }
 
-            Text("Módulos", style = MaterialTheme.typography.titleMedium)
-            modulos.chunked(2).forEach { par ->
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    par.forEach { m -> ModuloCard(m, onOpen, Modifier.weight(1f)) }
-                }
+            item { Text("Módulos", style = MaterialTheme.typography.titleMedium) }
+
+            items(modulos, key = { it.rota }) { m ->
+                ModuloCard(m, onOpen, Modifier.fillMaxWidth())
             }
         }
     }
@@ -134,10 +140,12 @@ private fun ModuloCard(m: Modulo, onOpen: (String) -> Unit, modifier: Modifier =
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
     ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(m.icone, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(30.dp))
-            Text(m.titulo, style = MaterialTheme.typography.titleMedium)
-            Text(m.descricao, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Column(Modifier.padding(start = 16.dp)) {
+                Text(m.titulo, style = MaterialTheme.typography.titleMedium)
+                Text(m.descricao, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
     }
 }
