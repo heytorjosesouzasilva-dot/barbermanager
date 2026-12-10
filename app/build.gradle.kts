@@ -66,6 +66,7 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
 
-    // Driver JDBC do PostgreSQL (linha 42.2.x: compatível com o Android)
-    implementation("org.postgresql:postgresql:42.2.29")
+    // Driver JDBC do PostgreSQL. Fica na 42.2.8 de propósito: da 42.2.9 em diante o driver usa
+    // java.lang.management.ManagementFactory, que não existe no Android (o app dá NoClassDefFoundError).
+    implementation("org.postgresql:postgresql:42.2.8")
 }
