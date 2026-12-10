@@ -6,6 +6,13 @@ import com.barbermanager.app.data.backend.Banco
 class BarberApp : Application() {
     override fun onCreate() {
         super.onCreate()
-        Banco.init(this) // banco SQLite local (substitui a API PHP + MySQL)
+        // Dados do MySQL do Aiven, lidos do local.properties na hora de compilar
+        Banco.configurar(
+            host = BuildConfig.DB_HOST,
+            porta = BuildConfig.DB_PORT,
+            usuario = BuildConfig.DB_USER,
+            senha = BuildConfig.DB_PASS,
+            nome = BuildConfig.DB_NAME
+        )
     }
 }

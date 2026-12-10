@@ -6,17 +6,18 @@ Projeto Final — Desenvolvimento Mobile 2026/2.
 ## Arquitetura
 
 ```
- Telas (Compose)  ->  ViewModels  ->  Repository  ->  data/backend (Kotlin)  ->  SQLite no celular
+ Telas (Compose)  ->  ViewModels  ->  Repository  ->  data/backend (Kotlin + JDBC)  --MySQL + SSL-->  Aiven
 ```
 
-Tudo é Kotlin e roda dentro do app: não precisa de servidor PHP, internet nem MySQL.
-A pasta `data/backend` é a "API" do sistema PHP reescrita em Kotlin, arquivo por arquivo,
-com as mesmas tabelas, as mesmas consultas SQL, as mesmas validações e as mesmas mensagens:
+Tudo é Kotlin: o app conecta direto no MySQL do Aiven, sem servidor PHP no meio.
+A pasta `data/backend` é o PHP reescrito em Kotlin, arquivo por arquivo,
+com as mesmas tabelas, **o mesmo SQL do MySQL**, as mesmas validações e as mesmas mensagens:
 
 | PHP (sistema original)        | Kotlin (este app)                    |
 |-------------------------------|--------------------------------------|
-| `database/schema.sql`         | `data/backend/Banco.kt`              |
-| `lib.php`                     | `data/backend/Lib.kt`                |
+| `config.local.php`            | `local.properties` (não vai pro GitHub) |
+| `lib.php` → `db()`            | `data/backend/Banco.kt`              |
+| `lib.php` (resto)             | `data/backend/Lib.kt`                |
 | `public/index.php`            | `data/repository/Repository.kt`      |
 | `routes/dashboard.php`        | `data/backend/Dashboard.kt`          |
 | `routes/clientes.php`         | `data/backend/Clientes.kt`           |
@@ -27,7 +28,7 @@ com as mesmas tabelas, as mesmas consultas SQL, as mesmas validações e as mesm
 
 Cada `rota_xxx($metodo, $id)` do PHP virou funções com o nome do método HTTP:
 `clientesGet(busca)`, `clientesPost(dados)`, `clientesPut(id, dados)`, `clientesDelete(id)`.
-Os auxiliares têm os mesmos nomes: `linhas()`, `linha()`, `escrever()`, `transacao()`, `fail()`, `ok()`,
+Os auxiliares têm os mesmos nomes: `linhas()`, `linha()`, `escrever()`, `ultimoId()`, `transacao()`, `fail()`, `ok()`,
 `cpfValido()`, `dataHoraValida()`, `mesParam()`...
 
 ## Funcionalidades (RFs)
@@ -45,25 +46,46 @@ Recurso do dispositivo: **discador e WhatsApp** (Intents) a partir do cadastro d
 
 ## Como executar
 
-1. Android Studio (Ladybug ou mais novo) → **Open** → escolha a pasta raiz deste repositório. Aguarde o *Gradle Sync*.
-2. Run ▶ (emulador ou celular).
+1. No painel do Aiven (serviço MySQL → *Overview* → *Connection information*), copie host, porta, usuário, senha e banco.
+2. Abra (ou crie) o arquivo `local.properties` na **pasta raiz do projeto** (o mesmo onde fica o `sdk.dir`) e acrescente:
+   ```properties
+   db.host=SEU-SERVICO-SEU-PROJETO.aivencloud.com
+   db.port=12345
+   db.user=avnadmin
+   db.pass=SUA_SENHA
+   db.name=defaultdb
+   ```
+   Esse arquivo está no `.gitignore` e **não vai para o GitHub** (igual ao `config.local.php`).
+3. Se o banco ainda estiver vazio, execute `database/schema.sql` nele. Se ele já tem as tabelas do sistema PHP, não precisa.
+4. Android Studio → **Open** → pasta raiz deste repositório → aguarde o *Gradle Sync* → Run ▶.
 
-O banco começa vazio. Os dados ficam salvos no aparelho (`barbermanager.db`) e continuam lá ao fechar o app.
+Depois de mudar o `local.properties`, rode o app de novo (os dados entram no app na hora de compilar).
+
+### Se aparecer erro de conexão
+
+- **"Banco não configurado"**: faltou preencher o `local.properties` (passo 2), ou ele não está na pasta raiz.
+- **"Sem conexão com o banco do Aiven"**: confira se o serviço está ligado (*Running*) no Aiven, o host/porta
+  e a internet do celular/emulador. Se você restringiu *Allowed IP addresses* no Aiven, o celular precisa estar
+  liberado (para testes, `0.0.0.0/0`).
+- **"Usuário ou senha do banco incorretos"**: confira `db.user` e `db.pass`.
 
 ## Estrutura
 
 ```
 app/src/main/java/com/barbermanager/app/
-  data/backend/      banco SQLite + regras de negócio (o "PHP" em Kotlin)
+  data/backend/      conexão com o MySQL do Aiven + regras de negócio (o "PHP" em Kotlin)
   data/model/        modelos (dados de cada tela)
-  data/repository/   Repository: chama o backend em segundo plano e converte erros em mensagens
+  data/repository/   Repository: chama o backend em segundo plano e converte erros em mensagens (papel do index.php)
   ui/common/         componentes reutilizáveis, ViewModel base, validadores, formatadores
   ui/{home,clientes,servicos,funcionarios,agendamentos,financeiro}/   Screen + ViewModel
   ui/navigation/     NavHost e rotas
+database/schema.sql  esquema do MySQL (referência)
 docs/                rascunho da documentação (seções 9–12) e registro de testes
 ```
 
 ## Segurança
 
-- Consultas com parâmetros (`?`), nunca concatenando o texto digitado no SQL.
-- Chaves estrangeiras ligadas: não dá para excluir cliente/barbeiro/serviço que está em uso.
+- Conexão com o Aiven sempre criptografada (SSL obrigatório).
+- Consultas preparadas (`?`), nunca concatenando o texto digitado no SQL.
+- As credenciais ficam fora do GitHub (`local.properties`), mas vão dentro do APK. Isso é aceitável para o
+  projeto da disciplina; num app publicado, o certo é ter um servidor entre o app e o banco.

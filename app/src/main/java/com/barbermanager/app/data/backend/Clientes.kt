@@ -1,6 +1,6 @@
 package com.barbermanager.app.data.backend
 
-import android.database.sqlite.SQLiteConstraintException
+import java.sql.SQLException
 import com.barbermanager.app.data.model.Cliente
 import com.barbermanager.app.data.model.ClienteInput
 
@@ -55,7 +55,7 @@ fun clientesGet(busca: String?): List<Cliente> {
         val like = "%$b%"
         params = listOf(like, like, like)
     }
-    sql += "ORDER BY p.nome COLLATE NOCASE"
+    sql += "ORDER BY p.nome"
 
     return linhas(sql, params).map { r ->
         val pontos = (r.float("gasto") / REAIS_POR_PONTO).toInt()
@@ -77,7 +77,8 @@ fun clientesGet(busca: String?): List<Cliente> {
 fun clientesPost(b: ClienteInput) = run {
     val (nome, tel, email, cpf, nasc) = clienteDados(b)
     val novo = transacao {
-        val novo = inserir("INSERT INTO pessoa (nome, telefone, email) VALUES (?, ?, ?)", listOf(nome, tel, email))
+        escrever("INSERT INTO pessoa (nome, telefone, email) VALUES (?, ?, ?)", listOf(nome, tel, email))
+        val novo = ultimoId()
         escrever("INSERT INTO cliente (id, cpf, data_nascimento) VALUES (?, ?, ?)", listOf(novo, cpf, nasc))
         novo
     }
@@ -100,7 +101,8 @@ fun clientesDelete(id: Int) = run {
             escrever("DELETE FROM cliente WHERE id = ?", listOf(id))
             escrever("DELETE FROM pessoa WHERE id_pessoa = ? AND NOT EXISTS (SELECT 1 FROM barbeiro WHERE id = ?)", listOf(id, id))
         }
-    } catch (e: SQLiteConstraintException) {
+    } catch (e: SQLException) {
+        if (e.errorCode != 1451) throw e
         fail("Este cliente possui agendamentos vinculados e não pode ser excluído.")
     }
     ok("Cliente excluído com sucesso!")

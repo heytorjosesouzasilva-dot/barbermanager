@@ -1,40 +1,50 @@
 package com.barbermanager.app.data.repository
 
-import android.database.sqlite.SQLiteConstraintException
 import android.util.Log
 import com.barbermanager.app.data.backend.*
 import com.barbermanager.app.data.model.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.sql.SQLException
 
 /**
- * Ponte entre as telas e o "backend" em Kotlin (pasta data/backend).
+ * Ponte entre as telas e o "backend" em Kotlin (pasta data/backend), que fala com o MySQL do Aiven.
  * Faz o papel do index.php: chama a função certa e transforma erros em mensagens para o usuário.
  */
 object Repository {
 
     private suspend fun <T> call(block: () -> T): Result<T> = withContext(Dispatchers.IO) {
         try {
-            Result.success(block())
+            // uma operação por vez na mesma conexão (igual a uma requisição do PHP)
+            Result.success(synchronized(Banco) { block() })
         } catch (e: ErroApp) {
             Result.failure(e)
-        } catch (e: SQLiteConstraintException) {
-            Log.e("BarberManager", "SQL: ${e.message}")
-            Result.failure(ErroApp(mensagemDeRestricao(e.message ?: "")))
+        } catch (e: SQLException) {
+            Log.e("BarberManager", "SQL [${e.errorCode}]: ${e.message}", e)
+            Result.failure(ErroApp(mensagemDeErro(e)))
         } catch (e: Exception) {
             Log.e("BarberManager", "ERRO", e)
-            Result.failure(ErroApp("Erro ao acessar o banco de dados."))
+            Result.failure(ErroApp("Erro inesperado: ${e.javaClass.simpleName}: ${e.message ?: "sem detalhes"}"))
         }
     }
 
-    /** Mesmas mensagens que o index.php devolvia para os erros 1062 / 1452 do MySQL. */
-    private fun mensagemDeRestricao(m: String): String = when {
-        m.contains("UNIQUE") && m.contains("cpf") -> "Já existe um cliente com este CPF."
-        m.contains("UNIQUE") && m.contains("email") -> "Já existe um cadastro com este e-mail."
-        m.contains("UNIQUE") && m.contains("pagamento.id_agendamento") -> "Este agendamento já possui pagamento."
-        m.contains("UNIQUE") -> "Já existe um registro com esses dados."
-        m.contains("FOREIGN KEY") -> "Cliente, barbeiro ou serviço inválido."
-        else -> "Erro ao acessar o banco de dados."
+    /** Mesmas mensagens que o index.php devolvia para cada código de erro do MySQL. */
+    private fun mensagemDeErro(e: SQLException): String {
+        val m = e.message ?: ""
+        val c = e.errorCode
+        return when {
+            c == 1062 && m.contains("cpf", true) -> "Já existe um cliente com este CPF."
+            c == 1062 && m.contains("email", true) -> "Já existe um cadastro com este e-mail."
+            c == 1062 && m.contains("id_agendamento", true) -> "Este agendamento já possui pagamento."
+            c == 1062 -> "Já existe um registro com esses dados."
+            c == 1451 -> "Este registro está vinculado a outros dados e não pode ser excluído."
+            c == 1452 -> "Cliente, barbeiro ou serviço inválido."
+            c == 1045 -> "Usuário ou senha do banco incorretos (confira db.user e db.pass no local.properties)."
+            e.sqlState?.startsWith("08") == true ->
+                "Sem conexão com o banco do Aiven. Confira a internet do celular/emulador, o db.host/db.port " +
+                    "no local.properties e se o serviço está ligado no Aiven.\nDetalhe: ${m.lineSequence().first()}"
+            else -> "Erro ao acessar o banco de dados (código $c)."
+        }
     }
 
     suspend fun dashboard() = call { dashboardGet() }

@@ -1,6 +1,6 @@
 package com.barbermanager.app.data.backend
 
-import android.database.sqlite.SQLiteConstraintException
+import java.sql.SQLException
 import com.barbermanager.app.data.model.Servico
 import com.barbermanager.app.data.model.ServicoInput
 
@@ -15,7 +15,7 @@ fun servicoDados(b: ServicoInput): ServicoInput {
 }
 
 fun servicosGet(): List<Servico> =
-    linhas("SELECT id_servico, nome, preco_base, duracao_minutos, ativo FROM servico ORDER BY nome COLLATE NOCASE").map { s ->
+    linhas("SELECT id_servico, nome, preco_base, duracao_minutos, ativo FROM servico ORDER BY nome").map { s ->
         Servico(
             id = s.int("id_servico"),
             nome = s.texto("nome"),
@@ -27,8 +27,9 @@ fun servicosGet(): List<Servico> =
 
 fun servicosPost(b: ServicoInput) = run {
     val (nome, preco, duracao, ativo) = servicoDados(b)
-    val novo = inserir("INSERT INTO servico (nome, preco_base, duracao_minutos, ativo) VALUES (?, ?, ?, ?)",
-                       listOf(nome, preco, duracao, ativo))
+    escrever("INSERT INTO servico (nome, preco_base, duracao_minutos, ativo) VALUES (?, ?, ?, ?)",
+             listOf(nome, preco, duracao, ativo))
+    val novo = ultimoId()
     ok("Serviço cadastrado com sucesso!", novo)
 }
 
@@ -43,7 +44,8 @@ fun servicosPut(id: Int, b: ServicoInput) = run {
 fun servicosDelete(id: Int) = run {
     try {
         escrever("DELETE FROM servico WHERE id_servico = ?", listOf(id))
-    } catch (e: SQLiteConstraintException) {
+    } catch (e: SQLException) {
+        if (e.errorCode != 1451) throw e
         fail("Não é possível excluir este serviço (está em uso em agendamentos).")
     }
     ok("Serviço excluído com sucesso!")

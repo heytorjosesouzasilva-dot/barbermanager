@@ -27,34 +27,35 @@ Fluxo principal: **Início → Clientes → Novo → Agendamentos → Novo → F
 | Busca com *debounce* de 300 ms | Clientes | Menos consultas enquanto digita |
 | Tema claro com barra slate e destaque âmbar (mesma paleta do sistema web), cards consistentes | App todo | Identidade visual de barbearia |
 
-## Seção 11 — Dados e persistência
+## Seção 11 — Integração com o banco de dados
 
-- **Tecnologia:** SQLite (`SQLiteOpenHelper`) no próprio aparelho; chamadas `suspend` em `ViewModel` (`viewModelScope`),
-  executadas em segundo plano (`Dispatchers.IO`).
+- **Tecnologia:** JDBC (driver `mysql-connector-java` 5.1.49) direto do app para o MySQL do Aiven, com SSL;
+  chamadas `suspend` em `ViewModel` (`viewModelScope`), executadas em segundo plano (`Dispatchers.IO`).
 - **Origem:** o backend PHP foi reescrito em Kotlin em `data/backend/`, um arquivo para cada arquivo PHP
-  (ver tabela no README), com as mesmas tabelas, consultas SQL, validações e mensagens.
+  (ver tabela no README), com o mesmo SQL, as mesmas validações e as mesmas mensagens.
 - **Exemplos:**
   - `clientesGet("ana")` → lista de clientes com pontos e nível (mesmo SQL do `clientes.php`).
   - `agendamentosPost(AgendamentoInput(1, 2, "2026-12-11 14:30", "agendado", listOf(1, 3)))` → `"Agendamento cadastrado com sucesso!"`.
   - Conflito de horário → `"O barbeiro já tem um atendimento que se sobrepõe a esse horário..."`.
-- **Código para explicar na defesa:** `data/repository/Repository.kt` (função `call`), `ui/common/BaseViewModel.kt` (`mutate`), `data/backend/Agendamentos.kt` (`conflito`).
-- **Persistência:** todos os dados ficam no banco SQLite do aparelho e continuam lá ao fechar o app.
+- **Código para explicar na defesa:** `data/backend/Banco.kt` (conexão), `data/repository/Repository.kt` (função `call`),
+  `ui/common/BaseViewModel.kt` (`mutate`), `data/backend/Agendamentos.kt` (`conflito`).
+- **Persistência:** os dados ficam no MySQL do Aiven (nuvem); as credenciais ficam no `local.properties`, fora do GitHub.
 
 ## Seção 12 — Uso de IA
 
-Preencha com o que **você realmente** fez: ferramenta (ex.: Claude), finalidade (conversão do PHP para Kotlin/Compose e do MySQL para SQLite),
+Preencha com o que **você realmente** fez: ferramenta (ex.: Claude), finalidade (conversão do PHP para Kotlin/Compose com JDBC),
 prompts relevantes e **pelo menos uma situação em que a resposta precisou de correção** (ex.: erro de Gradle, ajuste de
-SQL do MySQL para o SQLite). Todos do grupo devem conseguir explicar e alterar o código.
+conexão SSL com o Aiven). Todos do grupo devem conseguir explicar e alterar o código.
 
 ## Registro de testes (modelo)
 
 | # | Cenário | Esperado | Obtido | Problema |
 |---|---|---|---|---|
-| 1 | Abrir o app pela primeira vez | Painel com zeros | | |
-| 2 | Abrir sem internet | App funciona normalmente | | |
+| 1 | Abrir o app com internet | Painel com os números do banco | | |
+| 2 | Abrir sem internet | Mensagem de erro + "Tentar novamente" | | |
 | 3 | Cadastrar cliente com CPF inválido | Erro no campo | | |
 | 4 | Cadastrar cliente válido | Aparece na lista | | |
 | 5 | Agendar no mesmo horário do mesmo barbeiro | Erro de conflito | | |
 | 6 | Registrar pagamento | Agendamento vira "Concluído" | | |
 | 7 | Excluir cliente com agendamentos | Mensagem de vínculo | | |
-| 8 | Fechar e reabrir o app | Dados continuam salvos | | |
+| 8 | Cadastrar no app e conferir no Aiven | Registro aparece na tabela | | |
