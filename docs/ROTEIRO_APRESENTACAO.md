@@ -1,148 +1,57 @@
 # BarberManager: roteiro de narração do vídeo
 
-Este roteiro acompanha o vídeo **BarberManager_video_completo.mp4** (11:05):
+Vídeo: **BarberManager_video_completo.mp4** (11:05)
+- **0:00 a 7:43**: o app funcionando
+- **7:44 a 11:05**: o código-fonte
 
-- **0:00 a 7:43**: o app funcionando (o vídeo gravado por vocês, sem cortes)
-- **7:44 a 11:05**: o código-fonte, com uma legenda em cada trecho
-
-**Como gravar o áudio:** deixe o vídeo rodando e leia cada fala quando o tempo dela chegar.
-Cada fala cabe no trecho dela, num ritmo calmo de cerca de 2 palavras por segundo, e só fala
-do que está aparecendo na tela naquele momento. Se terminar antes do próximo tempo, fique em
-silêncio até ele. Não adiante a fala seguinte.
+**Como gravar:** leia cada fala quando o tempo dela chegar. As falas são curtas de propósito.
+Depois de terminar uma fala, fique em silêncio até o próximo tempo.
 
 ---
 
 ## Parte 1: o app funcionando
 
-**0:00 a 0:19 · Login**
-> Este é o BarberManager, o aplicativo Android do nosso projeto interdisciplinar, feito em
-> Kotlin com Jetpack Compose. Primeiro, entramos com usuário e senha.
-
-**0:19 a 0:44 · Home**
-> Esta é a tela inicial. Os números vêm do nosso banco PostgreSQL no Aiven, o mesmo do projeto:
-> faturamento do mês, agendamentos de hoje, clientes, funcionários e serviços ativos.
-> Logo abaixo ficam os módulos do sistema.
-
-**0:44 a 1:30 · Novo agendamento**
-> Em Agendamentos, vemos a lista com os filtros por status. Vamos criar um agendamento:
-> escolho o cliente, o barbeiro, a data e a hora, e marco os serviços Barba e Corte.
-> O app soma o valor e a duração: setenta reais e setenta minutos.
-> Ao salvar, aparece a mensagem de sucesso e o agendamento entra na lista.
-
-**1:30 a 2:18 · Clientes**
-> Agora o módulo de Clientes. Cada cliente tem um avatar com as iniciais, o nível de fidelidade
-> e os botões Ligar e WhatsApp. Vamos cadastrar um novo cliente: nome, telefone, e-mail e CPF.
-> Os campos com asterisco são obrigatórios.
-
-**2:18 a 4:26 · Data de nascimento** (trecho longo: aproveitamos para explicar a conexão com o banco)
-> Enquanto escolho a data de nascimento, explico como o app se conecta aos dados.
->
-> O aplicativo usa o mesmo banco PostgreSQL do Aiven que usamos em Banco de Dados e em
-> Back-End, então tudo o que aparece aqui são dados reais do sistema.
->
-> A lógica do nosso back-end em PHP foi reescrita em Kotlin. Cada rota virou uma função com o
-> nome do método HTTP, como clientesGet, clientesPost, clientesPut e clientesDelete.
->
-> A conexão usa SSL, e a senha do banco fica no arquivo local.properties, que não vai para o
-> GitHub. As consultas usam parâmetros, o que evita SQL injection, e as operações que mexem em
-> várias tabelas rodam em transação: ou grava tudo, ou não grava nada.
->
-> Todo acesso ao banco acontece fora da thread principal, então a tela não trava, e os erros do
-> banco viram mensagens em português.
->
-> Escolher a data voltando mês a mês ficou demorado. Por isso, na versão final, o calendário
-> de nascimento já abre no ano 2000.
-
-**4:26 a 5:02 · Validação do CPF**
-> Agora, a validação. Com o CPF vazio, o app pede para informar. Com um CPF inválido, aparece
-> "CPF inválido" e não dá para salvar. Com um CPF válido, o botão mostra o carregamento e o
-> cliente é cadastrado no banco.
-
-**5:02 a 5:32 · Serviços**
-> Voltando à tela inicial, abrimos Serviços. Cadastro o serviço Barba mais Corte, com preço de
-> sessenta e cinco reais e duração de quarenta e cinco minutos.
-
-**5:32 a 5:47 · Funcionários**
-> Em Funcionários, edito o barbeiro e altero o percentual de comissão.
-
-**5:47 a 6:00 · Financeiro**
-> No Financeiro, o resumo do mês mostra receita, comissões, despesas e lucro.
-> Na aba Despesas ficam os gastos.
-
-**6:00 a 6:44 · Status do agendamento**
-> De volta aos Agendamentos, filtro por status. Pelo menu de três pontos, mudo o status
-> rapidamente. Também posso abrir o agendamento completo, editar e marcar como concluído.
-
-**6:44 a 7:22 · Pagamento**
-> Agora registramos o pagamento. No Financeiro, na aba Pagamentos, escolho o agendamento
-> pendente, a forma de pagamento PIX, o valor e a hora. O pagamento foi registrado.
-
-**7:22 a 7:43 · Resultado**
-> O resumo já mostra a receita de cento e dez reais, a comissão do barbeiro e o lucro.
-> Na tela inicial, o faturamento do mês também foi atualizado.
+| Tempo | Tela | Fala |
+|---|---|---|
+| 0:00 | Login | "Este é o BarberManager, app Android feito em Kotlin com Jetpack Compose. Primeiro, o login." |
+| 0:19 | Home | "A tela inicial mostra o faturamento do mês e o total de clientes, funcionários e serviços. Os dados vêm do nosso banco PostgreSQL no Aiven." |
+| 0:44 | Agendamentos | "Em Agendamentos, vou criar um novo: cliente, barbeiro, data, hora e serviços." |
+| 1:12 | Total do agendamento | "O app soma o valor e o tempo: setenta reais e setenta minutos. Salvo, e ele aparece na lista." |
+| 1:30 | Clientes | "Em Clientes, cada cartão tem os botões Ligar e WhatsApp. Vou cadastrar um cliente novo." |
+| 2:18 | Data de nascimento | "Enquanto escolho a data, explico a conexão." |
+| 2:30 | (calendário) | "O app usa o mesmo banco do projeto interdisciplinar. Então os dados são reais." |
+| 2:50 | (calendário) | "O back-end em PHP foi reescrito em Kotlin. Cada rota virou uma função: Get, Post, Put e Delete." |
+| 3:15 | (calendário) | "A conexão usa SSL. A senha do banco fica fora do GitHub, no arquivo local.properties." |
+| 3:40 | (calendário) | "O acesso ao banco roda em segundo plano, então a tela não trava. Os erros aparecem em português." |
+| 4:05 | (calendário) | "Na versão final, este calendário já abre no ano 2000, para ser mais rápido." |
+| 4:26 | CPF | "O app valida o CPF. CPF vazio ou inválido não é aceito. Com um CPF válido, o cliente é salvo." |
+| 5:02 | Serviços | "Em Serviços, cadastro Barba mais Corte: sessenta e cinco reais, quarenta e cinco minutos." |
+| 5:32 | Funcionários | "Em Funcionários, altero a comissão do barbeiro." |
+| 5:47 | Financeiro | "No Financeiro: receita, comissões, despesas e lucro do mês." |
+| 6:00 | Status | "Nos agendamentos, mudo o status pelo menu de três pontos ou pela edição." |
+| 6:44 | Pagamento | "Registro o pagamento: escolho o agendamento, PIX, valor e hora." |
+| 7:22 | Resultado | "A receita subiu para cento e dez reais. A tela inicial também foi atualizada." |
 
 ## Parte 2: o código
 
-**7:44 a 7:47 · Cartão "Parte 2"**
-> Agora, o código.
-
-**7:47 a 8:00 · 1. README**
-> O README explica como rodar o projeto: é só preencher o local.properties com os dados do
-> banco e executar no Android Studio.
-
-**8:00 a 8:12 · 2. Credenciais**
-> Os dados do banco ficam no local.properties, que não vai para o GitHub. O Gradle transforma
-> esses valores em BuildConfig na compilação.
-
-**8:12 a 8:26 · 3. Driver**
-> Usamos o driver do PostgreSQL na versão 42.2.8. As versões mais novas usam uma classe do
-> Java que não existe no Android e faziam o app fechar.
-
-**8:26 a 8:38 · 4. Banco.kt**
-> O Banco.kt abre a conexão com o PostgreSQL do Aiven, com SSL obrigatório, e reaproveita a
-> conexão enquanto ela estiver válida.
-
-**8:38 a 8:56 · 5. Lib.kt**
-> O Lib.kt faz o papel do lib.php: linhas e linha para consultas, escrever para inserir,
-> alterar e excluir, e transacao para gravar tudo ou nada. Todas as consultas usam parâmetros.
-
-**8:56 a 9:10 · 6. Conflito de horário**
-> Esta é a principal regra de negócio. Antes de salvar, a função conflito verifica se o
-> barbeiro já tem um atendimento que se sobrepõe ao novo horário.
-
-**9:10 a 9:24 · 7. Rotas do agendamento**
-> Cada rota do PHP virou uma função com o nome do método HTTP: agendamentosPost, Put e Delete.
-> O agendamento e os seus serviços são gravados na mesma transação.
-
-**9:24 a 9:39 · 8. Repository**
-> O Repository executa tudo fora da thread principal e traduz os erros do PostgreSQL em
-> mensagens em português, como CPF repetido, registro em uso ou falta de internet.
-
-**9:39 a 9:53 · 9. ViewModel**
-> Cada tela tem um ViewModel que guarda os estados de carregando, erro e dados em StateFlow,
-> e envia as mensagens de sucesso que aparecem na parte de baixo da tela.
-
-**9:53 a 10:05 · 10. Estados da lista**
-> Estes componentes mostram os estados de uma lista: carregando, erro com o botão "tentar
-> novamente", lista vazia e lista com itens.
-
-**10:05 a 10:17 · 11. Navegação**
-> A navegação usa Navigation Compose: começa no login, vai para a tela inicial e dela para os
-> módulos. Ao sair, o histórico de telas é limpo.
-
-**10:17 a 10:27 · 12. Login**
-> O login compara o usuário e a senha com os valores do local.properties.
-
-**10:27 a 10:38 · 13. Home**
-> A tela inicial é uma LazyColumn com a saudação, o faturamento, os contadores e os módulos.
-
-**10:38 a 10:53 · 14. Validações e recurso do celular**
-> Aqui estão as validações de CPF e e-mail e o recurso do celular: os botões Ligar e WhatsApp
-> abrem o discador e o WhatsApp com o número do cliente.
-
-**10:53 a 11:05 · 15. Script do banco**
-> Por fim, o script do banco, com as tabelas pessoa, cliente, barbeiro, serviço, agendamento,
-> pagamento e despesa. Obrigado!
+| Tempo | Legenda na tela | Fala |
+|---|---|---|
+| 7:44 | Parte 2 | "Agora, o código." |
+| 7:47 | 1. README | "O README explica como configurar e rodar o projeto." |
+| 8:00 | 2. Credenciais | "Os dados do banco ficam no local.properties, fora do GitHub." |
+| 8:12 | 3. Driver | "Usamos o driver PostgreSQL 42.2.8. As versões mais novas fazem o app fechar no Android." |
+| 8:26 | 4. Banco.kt | "O Banco.kt conecta ao Aiven com SSL." |
+| 8:38 | 5. Lib.kt | "O Lib.kt tem as funções base, como no PHP: consultar, gravar e transação." |
+| 8:56 | 6. Conflito | "Regra principal: o barbeiro não pode ter dois atendimentos no mesmo horário." |
+| 9:10 | 7. Rotas | "Cada rota virou uma função: Post, Put e Delete. Tudo gravado em transação." |
+| 9:24 | 8. Repository | "O Repository roda em segundo plano e traduz os erros do banco." |
+| 9:39 | 9. ViewModel | "O ViewModel guarda os estados da tela: carregando, erro e dados." |
+| 9:53 | 10. Estados | "A lista mostra carregando, erro com tentar novamente, ou lista vazia." |
+| 10:05 | 11. Navegação | "A navegação vai do login para a tela inicial e dela para os módulos." |
+| 10:17 | 12. Login | "O login confere usuário e senha do local.properties." |
+| 10:27 | 13. Home | "A tela inicial usa LazyColumn." |
+| 10:38 | 14. Recurso do celular | "Aqui ficam as validações e os botões Ligar e WhatsApp, que abrem os apps do celular." |
+| 10:53 | 15. Banco de dados | "Por fim, o script das tabelas do banco. Obrigado!" |
 
 ---
 
