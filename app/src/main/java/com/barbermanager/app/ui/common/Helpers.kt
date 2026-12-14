@@ -69,13 +69,21 @@ fun Context.abrirWhatsApp(telefone: String) {
 }
 
 /* --------------------------------------------------------------- pickers */
-fun showDatePicker(context: Context, inicial: LocalDate?, onPicked: (LocalDate) -> Unit) {
-    val base = inicial ?: LocalDate.now()
-    DatePickerDialog(
+fun showDatePicker(
+    context: Context,
+    inicial: LocalDate?,
+    padrao: LocalDate = LocalDate.now(),   // data que aparece quando o campo está vazio
+    ateHoje: Boolean = false,              // true = não deixa escolher data futura
+    onPicked: (LocalDate) -> Unit
+) {
+    val base = inicial ?: padrao
+    val dialog = DatePickerDialog(
         context,
         { _, ano, mes, dia -> onPicked(LocalDate.of(ano, mes + 1, dia)) },
         base.year, base.monthValue - 1, base.dayOfMonth
-    ).show()
+    )
+    if (ateHoje) dialog.datePicker.maxDate = System.currentTimeMillis()
+    dialog.show()
 }
 
 fun showDateTimePicker(context: Context, inicial: LocalDateTime?, onPicked: (LocalDateTime) -> Unit) {
