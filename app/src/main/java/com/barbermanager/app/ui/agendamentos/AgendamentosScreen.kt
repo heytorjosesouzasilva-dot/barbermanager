@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -189,15 +190,18 @@ private fun AgendamentoCard(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            // valor em linha própria: assim não quebra em "R$ 70, / 00" quando a tag é grande
+            Text(
+                "${a.total.brl()} · ${a.duracaoTotal} min",
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.primary,
+                maxLines = 1
+            )
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    "${a.total.brl()} · ${a.duracaoTotal} min",
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.weight(1f)
-                )
-                if (a.pago) Tag("Pago", SuccessGreen)
-                else if (a.status != "cancelado" && a.status != "faltou") Tag("Pagamento pendente", WarningAmber)
+                Box(Modifier.weight(1f)) {
+                    if (a.pago) Tag("Pago", SuccessGreen)
+                    else if (a.status != "cancelado" && a.status != "faltou") Tag("Pagamento pendente", WarningAmber)
+                }
                 IconButton(onClick = onEdit) { Icon(Icons.Filled.Edit, "Editar") }
                 IconButton(onClick = onDelete) { Icon(Icons.Filled.Delete, "Excluir", tint = MaterialTheme.colorScheme.error) }
                 IconButton(onClick = { menu = true }) {

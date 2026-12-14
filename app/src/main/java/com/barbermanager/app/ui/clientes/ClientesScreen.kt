@@ -57,6 +57,7 @@ import com.barbermanager.app.ui.common.discar
 import com.barbermanager.app.ui.common.parseData
 import com.barbermanager.app.ui.common.rememberCrudUi
 import com.barbermanager.app.ui.common.showDatePicker
+import java.time.LocalDate
 import com.barbermanager.app.ui.theme.Gold
 import com.barbermanager.app.ui.theme.InfoBlue
 import com.barbermanager.app.ui.theme.WarningAmber
@@ -244,7 +245,10 @@ private fun ClienteForm(
             value = if (nascimento.isEmpty()) "" else dataBr(nascimento),
             label = "Data de nascimento",
             onClick = {
-                showDatePicker(context, parseData(nascimento)) { nascimento = it.toString() }
+                // abre em 2000 (e não no mês atual) e bloqueia datas futuras
+                showDatePicker(context, parseData(nascimento), padrao = LocalDate.of(2000, 1, 1), ateHoje = true) {
+                    nascimento = it.toString()
+                }
             },
             trailing = if (nascimento.isNotEmpty()) {
                 { IconButton(onClick = { nascimento = "" }) { Icon(Icons.Filled.Clear, "Limpar data") } }
